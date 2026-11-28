@@ -1374,10 +1374,42 @@ export default {
           const suppression = wasPaused
             ? await checkSuppressedComposite(env.RADAR_DB, prospect.email, prospect.website, prospect.phone, prospect.name, prospect.city, prospect.tenant_id || "founder")
             : null;
+          let row = prospect;
+          const founderRow = String(prospect.tenant_id || "founder").trim().toLowerCase() === "founder";
+          const terminal = ["disqualified", "discarded", "blocked", "suppressed"].includes(String(prospect.status || "").toLowerCase()) ||
+            String(prospect.decision_state || "").toLowerCase() === "disqualified";
+          if (founderRow && !terminal) {
+            try {
+              const meta = typeof prospect.signals_json === "string" ? JSON.parse(prospect.signals_json || "{}") : (prospect.signals_json || {});
+              if (Number(meta.scoring_version || 0) < 2) {
+                const adjustment = getLegacyFounderContactabilityScoreAdjustment(prospect);
+                if (adjustment > 0) {
+                  const nextScore = Math.min(100, Math.max(0, Number(prospect.score || prospect.opportunity_score || 0)) + adjustment);
+                  const nextMeta = { ...meta, scoring_version: 2, legacy_contactability_adjustment: adjustment };
+                  await env.RADAR_DB.prepare(`
+                    UPDATE prospects SET score = ?, opportunity_score = ?, signals_json = ?, updated_at = ?
+                    WHERE id = ? AND COALESCE(NULLIF(TRIM(tenant_id), ''), 'founder') = 'founder'
+                      AND COALESCE(CAST(json_extract(signals_json, '$.scoring_version') AS INTEGER), 0) < 2
+                  `).bind(nextScore, nextScore, JSON.stringify(nextMeta), new Date().toISOString(), prospect.id).run();
+                  row = { ...prospect, score: nextScore, opportunity_score: nextScore, signals_json: JSON.stringify(nextMeta) };
+                } else if (Object.keys(meta).length) {
+                  const nextMeta = { ...meta, scoring_version: 2 };
+                  await env.RADAR_DB.prepare(`
+                    UPDATE prospects SET signals_json = ?, updated_at = ?
+                    WHERE id = ? AND COALESCE(NULLIF(TRIM(tenant_id), ''), 'founder') = 'founder'
+                      AND COALESCE(CAST(json_extract(signals_json, '$.scoring_version') AS INTEGER), 0) < 2
+                  `).bind(JSON.stringify(nextMeta), new Date().toISOString(), prospect.id).run();
+                  row = { ...prospect, signals_json: JSON.stringify(nextMeta) };
+                }
+              }
+            } catch (scoreMigrationError) {
+              console.warn("[FounderScoreV2] lazy score migration skipped:", scoreMigrationError);
+            }
+          }
           return {
-            ...prospect,
+            ...row,
             outreach_suppressed: Boolean(suppression),
-            contactability: resolveProspectContactability(prospect)
+            contactability: resolveProspectContactability(row)
           };
         }));
         const last = pageRows[pageRows.length - 1];
@@ -4434,6 +4466,26 @@ export function hasAIGenerationProvider(env: any): boolean {
   );
 }
 
+export function getLegacyFounderContactabilityScoreAdjustment(prospect: any): number {
+  const email = sanitizeEmail(prospect?.email);
+  const validEmail = Boolean(email.valid && email.email);
+  const phone = Boolean(extractPhoneDigits(prospect?.phone));
+  const website = isRealWebsite(String(prospect?.website || ""));
+  if (!validEmail && !phone) return 0;
+  const signals = (() => {
+    try { return typeof prospect?.signals_json === "string" ? JSON.parse(prospect.signals_json) : (prospect?.signals_json || {}); }
+    catch { return {}; }
+  })();
+  const validated = validEmail && isEmailValidatedForOutreach(signals);
+  const address = String(email.email || "").toLowerCase();
+  const professionalDomain = validEmail && !/@(gmail|yahoo|hotmail|outlook)\./i.test(address);
+  let score = 0;
+  if (validEmail) score += 6 + (validated ? 2 : 0) + (professionalDomain ? 1 : 0);
+  if (phone) score += 2;
+  if (website) score += 1;
+  return Math.min(10, score);
+}
+
 export function resolveProspectContactability(prospect: any): {
   commercial_prospect: boolean;
   contact_available: boolean;
@@ -7252,6 +7304,7 @@ async function handleScoreJob(job: RadarJobMessage, env: Env): Promise<void> {
 
   const updatedMeta = {
     ...parsedMeta,
+    scoring_version: 2,
     permits_90d,
     signal_tags: signalTags,
     active_signals: signalTags,
