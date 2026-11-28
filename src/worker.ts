@@ -4473,7 +4473,7 @@ export function resolveProspectContactability(prospect: any): {
   // classifications do not hide a syntactically valid published email. Hard
   // suppression, replies and terminal delivery states remain unavailable.
   const manualEmailAvailable = emailAvailable &&
-    !["sent", "delivered", "opened", "clicked", "bounced", "unsubscribed", "complained", "suppressed", "blocked", "discarded", "rejected"].includes(status) &&
+    !["bounced", "unsubscribed", "complained", "suppressed", "blocked", "discarded", "rejected"].includes(status) &&
     !["unsubscribed", "complained", "hard_bounce", "do_not_contact"].includes(outcome) &&
     !String(prospect?.last_reply_content || "").trim();
   return {
