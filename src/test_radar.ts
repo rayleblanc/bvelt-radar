@@ -3533,6 +3533,16 @@ tests.push({
     );
     assert(emailLead.breakdown.contactability >= 17, "A valid published business email plus website must score at least 17 contactability points before mailbox validation");
     assert(emailLead.breakdown.contactability > phoneOnlyLead.breakdown.contactability, "An email path must not score below a phone-only lead by default");
+    const unverifiedEmailLead = calculateMultiFactorScore(
+      { name: "Local HVAC", trade: "hvac", city: "Austin, TX", website: "https://localhvac.example" },
+      "service@localhvac.example", false, null, true, true, {}, {}
+    );
+    const noContactLead = calculateMultiFactorScore(
+      { name: "Local HVAC", trade: "hvac", city: "Austin, TX", website: "https://localhvac.example" },
+      null, false, null, true, true, {}, {}
+    );
+    assert(unverifiedEmailLead.totalScore > noContactLead.totalScore,
+      "A syntactically valid published business email must increase the actual strategic score even before provider validation");
   }
 });
 tests.push({
