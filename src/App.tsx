@@ -612,11 +612,16 @@ export default function App() {
     fetchTelemetry();
   };
 
-  const recordProspectMessageEvent = async (prospectId: string, eventType: 'message_copied' | 'message_channel_opened', channel: string) => {
+  const recordProspectMessageEvent = async (
+    prospectId: string,
+    eventType: 'message_copied' | 'message_channel_opened',
+    channel: string,
+    phoneVariant?: 'national' | 'international'
+  ) => {
     try {
       await fetch(apiUrl + "/api/prospects/message-event", {
         method: "POST", credentials: "include", keepalive: true, headers: { "Content-Type": "application/json", "X-Tenant-Id": selectedTenantId || "founder" },
-        body: JSON.stringify({ prospect_id: prospectId, event_type: eventType, channel })
+        body: JSON.stringify({ prospect_id: prospectId, event_type: eventType, channel, phone_variant: phoneVariant })
       });
     } catch { /* telemetry never blocks the user's action */ }
   };
@@ -638,7 +643,7 @@ export default function App() {
     return "";
   };
   const getWhatsAppOptions = (prospect: Prospect, message = "") => {
-    if (!prospect.phone) return [] as Array<{ key: string; label: string; url: string }>;
+    if (!prospect.phone) return [] as Array<{ key: "national" | "international"; label: string; url: string }>;
     const raw = String(prospect.phone).replace(/(?:ext\.?|extension|x|#)\s*\d+\s*$/i, "").trim();
     const sourceDigits = raw.replace(/\D/g, "");
     const country = getProspectPhoneCountry(prospect);
@@ -1771,7 +1776,7 @@ const submitDecision = async (prospectId: string, action: string, ownerManualApp
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   setShowOutcomeControls(prev => ({ ...prev, [p.id]: true }));
-                                  void recordProspectMessageEvent(p.id, 'message_channel_opened', 'whatsapp');
+                                  void recordProspectMessageEvent(p.id, 'message_channel_opened', 'whatsapp', option.key);
                                 }}
                               >
                                 <MessageSquare className="w-3.5 h-3.5 text-emerald-400" />
