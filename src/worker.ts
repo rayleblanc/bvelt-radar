@@ -4449,11 +4449,12 @@ export function getManualSendPreflightError(prospect: any): string | null {
   if (!parsed.valid || !parsed.email) return "valid_email_required";
   const status = String(prospect?.status || "").toLowerCase();
   const outcome = String(prospect?.outcome || "").toLowerCase();
-  const meta = (() => { try { return typeof prospect?.signals_json === "string" ? JSON.parse(prospect.signals_json || "{}") : (prospect?.signals_json || {}); } catch { return {}; } })();
   const scoreReviewOnly = status === "disqualified" && ["below_minimum_score", "low_score_or_no_email"].includes(outcome);
+  const decisionState = String(prospect?.decision_state || "").toLowerCase();
   if (["unsubscribed", "complained", "bounced", "suppressed", "blocked", "discarded", "replied", "off_icp"].includes(status) ||
       (status === "disqualified" && !scoreReviewOnly) ||
-      ["unsubscribed", "complained", "hard_bounce", "do_not_contact", "rejected", "suppressed", "blocked"].includes(outcome)) {
+      ["unsubscribed", "complained", "hard_bounce", "do_not_contact", "rejected", "suppressed", "blocked"].includes(outcome) ||
+      (!scoreReviewOnly && ["off_icp", "no_go", "do_not_contact", "suppressed", "blocked", "disqualified"].includes(decisionState))) {
     return "recipient_suppressed";
   }
   return null;
@@ -4527,10 +4528,10 @@ export function resolveProspectContactability(prospect: any): {
   // Founder UI manual action is owner-controlled: ranking, ICP and jurisdiction
   // classifications do not hide a syntactically valid published email. Hard
   // suppression, replies and terminal delivery states remain unavailable.
-  const hardManualExclusion = ["bounced", "unsubscribed", "complained", "suppressed", "blocked", "discarded", "rejected", "replied", "off_icp"].includes(status) ||
+  const hardManualExclusion = ["bounced", "unsubscribed", "complained", "suppressed", "blocked", "discarded", "rejected", "replied"].includes(status) ||
     (status === "disqualified" && !scoreReviewOnly) ||
     ["unsubscribed", "complained", "hard_bounce", "do_not_contact", "rejected", "suppressed", "blocked"].includes(outcome) ||
-    ["off_icp", "no_go", "do_not_contact", "suppressed", "blocked", "disqualified"].includes(decisionState);
+    (!scoreReviewOnly && ["off_icp", "no_go", "do_not_contact", "suppressed", "blocked", "disqualified"].includes(decisionState));
   const manualEmailAvailable = emailAvailable && !hardManualExclusion && !String(prospect?.last_reply_content || "").trim();
   return {
     commercial_prospect: commercialProspect,
