@@ -2775,15 +2775,21 @@ export default {
         const prospectId = String(body.prospect_id || "").trim();
         const eventType = String(body.event_type || "").trim();
         const channel = String(body.channel || "").trim().toLowerCase();
+        const phoneVariant = body.phone_variant == null || body.phone_variant === ""
+          ? null
+          : String(body.phone_variant).trim().toLowerCase();
         if (!prospectId || !["message_copied", "message_channel_opened"].includes(eventType) || !["email", "whatsapp", "sms", "phone", "website", "clipboard"].includes(channel)) {
           return Response.json({ error: "invalid_message_event" }, { status: 400, headers: corsHeaders });
+        }
+        if (phoneVariant !== null && (channel !== "whatsapp" || eventType !== "message_channel_opened" || !["national", "international"].includes(phoneVariant))) {
+          return Response.json({ error: "invalid_phone_variant" }, { status: 400, headers: corsHeaders });
         }
         const p = await env.RADAR_DB.prepare("SELECT id, mode, tenant_id FROM prospects WHERE id = ?").bind(prospectId).first() as any;
         if (!p) return Response.json({ error: "prospect_not_found" }, { status: 404, headers: corsHeaders });
         if (!auth.canAccessTenant(String(p.tenant_id || "founder"))) return Response.json({ error: "tenant_scope_forbidden" }, { status: 403, headers: corsHeaders });
         const timestamp = new Date().toISOString();
         await env.RADAR_DB.prepare("INSERT INTO prospect_events (id, prospect_id, event_type, content, created_at) VALUES (?, ?, ?, ?, ?)")
-          .bind("msg_" + crypto.randomUUID(), prospectId, eventType, JSON.stringify({ channel, mode: p.mode, tenant_id: p.tenant_id || "founder" }), timestamp).run();
+          .bind("msg_" + crypto.randomUUID(), prospectId, eventType, JSON.stringify({ channel, ...(phoneVariant ? { phone_variant: phoneVariant } : {}), mode: p.mode, tenant_id: p.tenant_id || "founder" }), timestamp).run();
         return Response.json({ success: true, recorded: true }, { headers: corsHeaders });
       }
 
