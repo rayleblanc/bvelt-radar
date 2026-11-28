@@ -153,3 +153,9 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - Hard recipient states remain unavailable: bounce, unsubscribe, complaint, explicit do-not-contact, suppression/block, and an existing in-flight/ambiguous idempotency reservation. Global pause, circuit breaker, Trust-Stack, sender identity/readiness, provider checks and duplicate-dispatch protection remain active.
 - The dashboard manual email button no longer hides an eligible address merely because a soft cooldown timestamp is present. The confirmation dialog remains explicit; automated Founder outreach continues using the separate quality/policy/cadence gates.
 - Added regression coverage for manual touch/cooldown override and hard pending/reply guards. Exact-SHA build is still pending; do not claim deploy until `verify:release` and deployment succeed.
+
+## 18. Founder scoring version 2 — 28-11-2026
+- Founder `contactabilityNew` is now included in the actual strategic `totalScore`; it was previously calculated but omitted, which depressed email-bearing prospects despite a high contactability breakdown.
+- A valid published email adds the base contactability value before mailbox-provider validation; provider verification adds confidence. Phone and website remain additive, with contactability capped at 10 points in the Founder strategic formula.
+- Existing Founder rows are lazily upgraded on dashboard reads exactly once using `signals_json.scoring_version`. The upgrade adds only the omitted contactability component, preserves existing evidence/signals, skips terminal disqualified/discarded/blocked/suppressed rows, and uses a conditional D1 update to avoid double application under concurrent reads. New research writes scoring_version=2.
+- Regression tests cover actual total-score contribution and one-time historical score recovery. Exact-SHA validation remains pending.
