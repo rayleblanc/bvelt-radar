@@ -658,7 +658,7 @@ export default function App() {
       ? sourceDigits.slice(code.length)
       : sourceDigits;
     const query = message ? `?text=${encodeURIComponent(message)}` : "";
-    const options: Array<{ key: string; label: string; url: string }> = [];
+    const options: Array<{ key: "national" | "international"; label: string; url: string }> = [];
     if (/^(?!0+$)\d{7,15}$/.test(noCodeDigits)) {
       options.push({ key: "national", label: "Sin código", url: `https://wa.me/${noCodeDigits}${query}` });
     }
@@ -1955,7 +1955,7 @@ const submitDecision = async (prospectId: string, action: string, ownerManualApp
                                             href={option.key === "international" ? (toWhatsAppLaunchUrl(p.phone, attackKits[p.id].generated_message.body, window.navigator.userAgent, getProspectPhoneCountry(p)) || option.url) : option.url}
                                             target="_self"
                                             className="inline-block px-2 py-1 mr-2 rounded bg-emerald-950/50 border border-emerald-800 text-emerald-300 font-bold"
-                                            onClick={() => void recordProspectMessageEvent(p.id, 'message_channel_opened', 'whatsapp')}
+                                            onClick={() => void recordProspectMessageEvent(p.id, 'message_channel_opened', 'whatsapp', option.key)}
                                           >
                                             WhatsApp · {option.label}
                                           </a>
