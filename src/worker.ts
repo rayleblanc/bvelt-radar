@@ -11625,6 +11625,11 @@ export function normalizeWhatsAppPhone(value: string | null | undefined, default
   let digits = raw.replace(/\D/g, "");
   if (raw.startsWith("00")) digits = digits.slice(2);
   if (!hasInternationalPrefix) {
+    // An 11-digit NANP number beginning with 1 already contains its calling code;
+    // accepting it does not infer a country from a national-only 10-digit number.
+    if (!defaultCountry && digits.length === 11 && digits.startsWith("1")) {
+      return digits;
+    }
     const country = String(defaultCountry || "").trim().toUpperCase();
     const callingCodes: Record<string, string> = {
       US: "1", USA: "1", CA: "1", CANADA: "1",
