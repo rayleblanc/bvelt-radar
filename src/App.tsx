@@ -625,13 +625,15 @@ export default function App() {
     catch { return false; }
   };
   const getProspectPhoneCountry = (prospect: Prospect) => {
-    const explicit = String(prospect.country_code || "").trim().toUpperCase();
+    const explicit = String(prospect.country_code || prospect.country || "").trim().toUpperCase();
     if (explicit) return explicit;
-    const location = String(prospect.city || "").toUpperCase();
+    const location = String(prospect.city || prospect.location || "").toUpperCase();
     if (/\b(ENGLAND|SCOTLAND|WALES|NORTHERN IRELAND|UK|UNITED KINGDOM)\b/.test(location)) return "GB";
-    if (/\b(CANADA|ONTARIO|QUEBEC|ALBERTA|BRITISH COLUMBIA)\b/.test(location)) return "CA";
-    if (/\b(AUSTRALIA|NSW|VICTORIA|QUEENSLAND|WESTERN AUSTRALIA)\b/.test(location)) return "AU";
-    return "US";
+    if (/\b(CANADA|ONTARIO|QUEBEC|ALBERTA|BRITISH COLUMBIA|TORONTO|MONTREAL|VANCOUVER)\b/.test(location)) return "CA";
+    if (/\b(AUSTRALIA|NSW|VICTORIA|QUEENSLAND|WESTERN AUSTRALIA|SYDNEY|MELBOURNE)\b/.test(location)) return "AU";
+    const tail = location.split(",").map(part => part.trim()).filter(Boolean).slice(-1)[0] || "";
+    if (/^(AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC)$/.test(tail)) return "US";
+    return "";
   };
   const getWhatsAppOptions = (prospect: Prospect, message = "") => {
     if (!prospect.phone) return [] as Array<{ key: string; label: string; url: string }>;
@@ -641,7 +643,7 @@ export default function App() {
     const normalized = toWhatsAppUrl(raw, message, country);
     const normalizedDigits = normalized?.match(/^https:\/\/wa\.me\/(\d{8,15})/)?.[1] || "";
     const callingCodes: Record<string, string> = { US: "1", USA: "1", CA: "1", GB: "44", UK: "44", IE: "353", AU: "61", NZ: "64", DE: "49", FR: "33", ES: "34", PT: "351", IT: "39", NL: "31", BE: "32", CH: "41", AT: "43", SE: "46", NO: "47", DK: "45", FI: "358", ZA: "27" };
-    const code = callingCodes[country] || "1";
+    const code = callingCodes[country] || "";
     // Always expose both dialling forms. Keep the source form where it is
     // already national; when the source includes its calling code, strip it
     // for the no-code attempt. The second option is normalized E.164.
