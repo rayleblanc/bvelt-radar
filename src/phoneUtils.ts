@@ -7,7 +7,7 @@ export type DefaultPhoneCountry = string;
 
 export function normalizePhoneE164(
   raw: unknown,
-  defaultCountry: string = "US"
+  defaultCountry: string = ""
 ): string | null {
   if (raw == null) return null;
   let value = String(raw).trim();
@@ -32,7 +32,7 @@ export function normalizePhoneE164(
     NL: "31", BE: "32", CH: "41", AT: "43", SE: "46",
     NO: "47", DK: "45", FI: "358", ZA: "27"
   };
-  const code = callingCodes[String(defaultCountry || "US").trim().toUpperCase()];
+  const code = callingCodes[String(defaultCountry || "").trim().toUpperCase()];
   if (!code) return null;
   if (code === "1" && digits.length === 10) return `+1${digits}`;
   if (code === "1" && digits.length === 11 && digits.startsWith("1")) return `+${digits}`;
