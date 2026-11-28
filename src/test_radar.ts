@@ -1,6 +1,6 @@
 declare const process: any;
 
-import worker, { resolveAICopyLanguage, resolveProspectsPageLimit, decodeProspectsCursor, encodeProspectsCursor, getPriorityTargets, calculateMultiFactorScore, buildLegalFooter, formatProspectTelegramMessage, expandTenantIcp, ensureResearchSchema, associateResearchCandidate, pushMarketObservationsToBem, resolveTenantAuthContext, isAuthorized, tenantBuyerNameFits, isNonBusinessEntity, expandFounderDiscoveryNiches, checkTradeCoherence, resolveOutreachTouchCount, shouldSendFounderFollowUp, buildOutreachIdempotencyKey, notifyOnce, isVerifiedDeliverableEmail, evaluateFounderOutreachEligibility, buildTechnicalAuditSnapshot, isEmailValidatedForOutreach, isCompletePostalAddress, sendTelegramWithRetry, extractEmailAddress, evaluateResearchEvidenceQuality, classifyReplyText, getTelegramApprovalFeedback, getManualSendPreflightError, hasAIGenerationProvider, WORKERS_AI_FALLBACK_MODEL, extractWorkersAiText, resolveProspectContactability, buildProspectEvidenceContext, buildScheduledRunId, getCurrentDaySenderCount, normalizeWhatsAppPhone, extractPhoneDigits, hasUsableContactChannel, hasEnrichableContactData, buildWhatsAppClickToChatUrl, buildWhatsAppOutreachBody, shouldUseManualWhatsAppFallback, isDiscoveryInfrastructureFailure, resolveDiscoveryCompletionStatus, hasConfirmedWhatsAppOptIn, isValidWhatsAppConsentEvidenceRef, isOutreachPauseBlocking, isFounderManualDispatch, normalizeGeneratedMessage, selectHunterDomainEmail, recordRunFinalization, resolveGeoapifyProfile, ensureLegalFooter, normalizeRadarTargetStrings } from './worker';
+import worker, { resolveAICopyLanguage, resolveProspectsPageLimit, decodeProspectsCursor, encodeProspectsCursor, getPriorityTargets, calculateMultiFactorScore, buildLegalFooter, formatProspectTelegramMessage, expandTenantIcp, ensureResearchSchema, associateResearchCandidate, pushMarketObservationsToBem, resolveTenantAuthContext, isAuthorized, tenantBuyerNameFits, isNonBusinessEntity, expandFounderDiscoveryNiches, checkTradeCoherence, resolveOutreachTouchCount, shouldSendFounderFollowUp, buildOutreachIdempotencyKey, notifyOnce, isVerifiedDeliverableEmail, evaluateFounderOutreachEligibility, buildTechnicalAuditSnapshot, isEmailValidatedForOutreach, isCompletePostalAddress, sendTelegramWithRetry, extractEmailAddress, evaluateResearchEvidenceQuality, classifyReplyText, getTelegramApprovalFeedback, getManualSendPreflightError, getFounderManualEmailEligibility, hasAIGenerationProvider, WORKERS_AI_FALLBACK_MODEL, extractWorkersAiText, resolveProspectContactability, buildProspectEvidenceContext, buildScheduledRunId, getCurrentDaySenderCount, normalizeWhatsAppPhone, extractPhoneDigits, hasUsableContactChannel, hasEnrichableContactData, buildWhatsAppClickToChatUrl, buildWhatsAppOutreachBody, shouldUseManualWhatsAppFallback, isDiscoveryInfrastructureFailure, resolveDiscoveryCompletionStatus, hasConfirmedWhatsAppOptIn, isValidWhatsAppConsentEvidenceRef, isOutreachPauseBlocking, isFounderManualDispatch, normalizeGeneratedMessage, selectHunterDomainEmail, recordRunFinalization, resolveGeoapifyProfile, ensureLegalFooter, normalizeRadarTargetStrings } from './worker';
 import { DEFAULT_FOUNDER_MISSION, MissionConfig } from './worker';
 import { buildResendIdempotencyKey, buildBrandedEmailHtml, resolveBveltSender, inspectOutboundEmailAuth, normalizeOutreachBody, buildListUnsubscribeHeader, dispatchEmail } from './emailDispatcher';
 import { fetchPermitContractors } from './permitSources';
@@ -3549,5 +3549,37 @@ tests.push({
     assert(capability.manual_email_available === true, "A valid email remains available for an explicit owner decision");
     assert(getManualSendPreflightError(lowScore) === null, "Manual preflight must not reapply score or jurisdiction classification");
     assert(getManualSendPreflightError({ email: "owner@localbusiness.example", outcome: "do_not_contact" }) === "recipient_suppressed", "Hard do-not-contact state remains protected");
+  }
+});
+tests.push({
+  name: "Founder manual email bypasses soft score and cadence gates but not in-flight sends",
+  run: async () => {
+    const dbWith = (pending: any = null) => ({
+      prepare: (sql: string) => ({
+        bind: (..._args: any[]) => ({
+          first: async () => sql.includes("email_dispatch_logs")
+            ? { touch_count: 4 }
+            : sql.includes("outreach_idempotency") && sql.includes("SELECT status")
+              ? pending
+              : { touch_count: 5 }
+        })
+      })
+    }) as any;
+    const eligible = await getFounderManualEmailEligibility(dbWith(), {
+      id: "manual-owner-1", status: "sent", last_contact_at: "2020-01-01T00:00:00Z",
+      cooldown_until: "2099-01-01T00:00:00Z"
+    });
+    assert(eligible.allowed === true && eligible.nextTouch === 6,
+      "Explicit Founder action must bypass soft two-touch and cooldown limits");
+    const blocked = await getFounderManualEmailEligibility(dbWith({ status: "reserved" }), {
+      id: "manual-owner-2", status: "new"
+    });
+    assert(blocked.allowed === false && blocked.reason === "outreach_reserved_pending",
+      "An in-flight/ambiguous dispatch must remain protected from duplicate sends");
+    const replied = await getFounderManualEmailEligibility(dbWith(), {
+      id: "manual-owner-3", status: "new", last_reply_content: "Please contact me next month"
+    });
+    assert(replied.allowed === false && replied.reason === "terminal_contact_state",
+      "A prospect who has replied must not be treated as a cold manual lead");
   }
 });
