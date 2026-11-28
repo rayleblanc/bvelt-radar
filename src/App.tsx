@@ -654,7 +654,7 @@ export default function App() {
       : sourceDigits;
     const query = message ? `?text=${encodeURIComponent(message)}` : "";
     const options: Array<{ key: string; label: string; url: string }> = [];
-    if (/^[1-9]\d{6,14}$/.test(noCodeDigits)) {
+    if (/^(?!0+$)\d{7,15}$/.test(noCodeDigits)) {
       options.push({ key: "national", label: "Sin código", url: `https://wa.me/${noCodeDigits}${query}` });
     }
     if (/^[1-9]\d{7,14}$/.test(normalizedDigits)) {
