@@ -4417,7 +4417,7 @@ export function getManualSendPreflightError(prospect: any): string | null {
   if (!parsed.valid || !parsed.email) return "valid_email_required";
   const status = String(prospect?.status || "").toLowerCase();
   const outcome = String(prospect?.outcome || "").toLowerCase();
-  if (["unsubscribed", "complained", "bounced", "suppressed", "blocked", "discarded"].includes(status) ||
+  if (["unsubscribed", "complained", "bounced", "suppressed", "blocked", "discarded", "replied"].includes(status) ||
       ["unsubscribed", "complained", "hard_bounce", "do_not_contact"].includes(outcome)) {
     return "recipient_suppressed";
   }
@@ -4473,7 +4473,7 @@ export function resolveProspectContactability(prospect: any): {
   // classifications do not hide a syntactically valid published email. Hard
   // suppression, replies and terminal delivery states remain unavailable.
   const manualEmailAvailable = emailAvailable &&
-    !["bounced", "unsubscribed", "complained", "suppressed", "blocked", "discarded", "rejected"].includes(status) &&
+    !["bounced", "unsubscribed", "complained", "suppressed", "blocked", "discarded", "rejected", "replied"].includes(status) &&
     !["unsubscribed", "complained", "hard_bounce", "do_not_contact"].includes(outcome) &&
     !String(prospect?.last_reply_content || "").trim();
   return {
