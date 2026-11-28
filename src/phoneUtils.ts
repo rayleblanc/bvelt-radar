@@ -48,7 +48,7 @@ export function normalizePhoneE164(
 export function toWhatsAppUrl(
   raw: unknown,
   message = "",
-  defaultCountry: string = "US"
+  defaultCountry: string = ""
 ): string | null {
   if (raw == null) return null;
   const value = String(raw).trim();
@@ -90,7 +90,7 @@ export function toWhatsAppLaunchUrl(
   raw: unknown,
   message = "",
   userAgent = "",
-  defaultCountry: string = "US"
+  defaultCountry: string = ""
 ): string | null {
   const webUrl = toWhatsAppUrl(raw, message, defaultCountry);
   if (!webUrl) return null;
