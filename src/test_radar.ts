@@ -332,7 +332,7 @@ tests.push({
   run: () => {
     assert(normalizeWhatsAppPhone("+1 (813) 555-0100") === "18135550100", "International phone should normalize");
     assert(normalizeWhatsAppPhone("813-555-0100") === null, "Do not guess a country code for national numbers");
-    assert(normalizeWhatsAppPhone("18135550100") === null, "Require explicit international notation");
+    assert(normalizeWhatsAppPhone("18135550100") === "18135550100", "An explicit 1-prefixed NANP number works without a plus sign");
     assert(normalizeWhatsAppPhone("0018135550100") === "18135550100", "Accept explicit 00 international prefix");
     assert(normalizeWhatsAppPhone("+27215518549") === "27215518549", "Normalize South African +27 numbers without losing the country code");
     assert(normalizeWhatsAppPhone("+27 21 551 8549 ext 123") === "27215518549", "Strip phone extensions before building WhatsApp recipients");
