@@ -956,11 +956,13 @@ const submitDecision = async (prospectId: string, action: string, ownerManualApp
     const scoreReviewOnly = s === 'disqualified' && ['below_minimum_score', 'low_score_or_no_email'].includes(outcome);
     if (currentMode === 'founder' && s === 'held' && outcome === 'radar_outreach_paused' && p.contactability?.manual_email_available && !p.outreach_suppressed && !p.suppression_reason && !(cooldown > Date.now())) return 'READY';
     if (p.suppression_reason || ['suppressed','unsubscribed','blocked','discarded','rejected','bounced','held','hold'].includes(s) || (s === 'disqualified' && !scoreReviewOnly)) return 'BLOCKED';
-    if (cooldown > Date.now()) return 'BLOCKED';
     if (['replied','human_review','positive','question','booked','won','converted'].includes(s) || ['positive','replied','booked','won','converted'].includes(outcome)) return 'REPLIED';
+    // Founder manual email is a human action queue, not an automated campaign gate.
+    // A usable email stays actionable regardless of soft score, previous touch or cooldown.
+    if (currentMode === 'founder' && p.contactability?.manual_email_available && !p.outreach_suppressed && !p.suppression_reason) return 'READY';
+    if (cooldown > Date.now()) return 'BLOCKED';
     if (['sent','delivered','opened','clicked','contacted'].includes(s) || ['sent','delivered','whatsapp_manual_sent'].includes(outcome)) return 'SENT';
-    // READY is the single human action inbox: strong score + a real contact field + no suppression.
-    // This is prioritization only, never send authorization or consent.
+    // Non-email channels retain the score threshold for prioritization.
     const scoreReady = p.scoreEvaluated !== false && p.score >= 65;
     const hasChannel = Boolean((p.email && isValidEmailRecipient(p.email)) || p.phone || p.website);
     if (scoreReady && hasChannel && !p.outreach_suppressed && !p.suppression_reason) return 'READY';
