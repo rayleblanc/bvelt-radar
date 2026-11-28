@@ -1890,11 +1890,11 @@ const submitDecision = async (prospectId: string, action: string, ownerManualApp
                                       type="button"
                                       className="text-[10px] text-indigo-300 font-bold"
                                       disabled={Boolean(generatingMessageIds[p.id])}
-                                      onClick={() => void generateProspectMessage(p, emailRecipient ? "email" : hasDirectWhatsAppRecipient(p.phone) ? "whatsapp" : "email")}
+                                      onClick={() => void generateProspectMessage(p, emailRecipient ? "email" : hasDirectWhatsAppRecipient(p) ? "whatsapp" : "email")}
                                     >
-                                      {generatingMessageIds[p.id] ? "Generando…" : emailRecipient ? "Generar correo IA" : hasDirectWhatsAppRecipient(p.phone) ? "Generar WhatsApp IA" : "Generar mensaje IA"}
+                                      {generatingMessageIds[p.id] ? "Generando…" : emailRecipient ? "Generar correo IA" : hasDirectWhatsAppRecipient(p) ? "Generar WhatsApp IA" : "Generar mensaje IA"}
                                     </button>
-                                    {emailRecipient && hasDirectWhatsAppRecipient(p.phone) && (
+                                    {emailRecipient && hasDirectWhatsAppRecipient(p) && (
                                       <button
                                         type="button"
                                         className="text-[10px] text-emerald-300 font-bold"
@@ -1937,7 +1937,7 @@ const submitDecision = async (prospectId: string, action: string, ownerManualApp
                                         <p className="text-amber-200">{attackKits[p.id].why_this_lead}</p>
                                                                                 <p className="whitespace-pre-wrap"><span className="text-slate-500">Llamada:</span>{'\n'}{attackKits[p.id].call_script}</p>
                                         <p><span className="text-slate-500">Siguiente:</span> {attackKits[p.id].next_action}</p>
-                                        {attackKits[p.id].generated_message?.channel === "whatsapp" && p.phone && hasDirectWhatsAppRecipient(p.phone) && toWhatsAppUrl(p.phone, attackKits[p.id].generated_message.body) && (
+                                        {attackKits[p.id].generated_message?.channel === "whatsapp" && p.phone && hasDirectWhatsAppRecipient(p) && toWhatsAppUrl(p.phone, attackKits[p.id].generated_message.body) && (
                                           <a
                                             href={toWhatsAppUrl(p.phone, attackKits[p.id].generated_message.body)!}
                                             target="_blank"
