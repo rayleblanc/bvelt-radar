@@ -4743,7 +4743,9 @@ async function handleDecision(
     const manualTenantId = prospect.tenant_id || "founder";
     let manualBudgetReserved = false;
     if (prospect.email && prospect.email.includes('@')) {
-      const manualEligibility = await getFounderOutreachEligibility(db, prospect);
+      const manualEligibility = isFounderManualDispatch(prospect.mode, prospect.tenant_id)
+        ? await getFounderManualEmailEligibility(db, prospect)
+        : await getFounderOutreachEligibility(db, prospect);
       if (!manualEligibility.allowed) {
         return Response.json({ success: false, blocked: true, reason: manualEligibility.reason, id }, { status: 409, headers });
       }
@@ -10987,6 +10989,25 @@ export function evaluateFounderOutreachEligibility(
     if (age > 45 * 86400000) return { allowed: false, reason: "followup_window_expired", nextTouch: 0 };
   }
   return { allowed: true, reason: "eligible", nextTouch: touches + 1 };
+}
+
+export async function getFounderManualEmailEligibility(db: D1Database, prospect: any) {
+  // Manual Founder sends bypass soft campaign scoring, touch caps and cooldowns.
+  // Hard recipient suppression, replies, and an in-flight/ambiguous dispatch
+  // remain protected; this is an explicit one-recipient owner action.
+  const state = String(prospect.status || "").toLowerCase();
+  if (["bounced", "unsubscribed", "complained", "suppressed", "blocked", "replied"].includes(state) ||
+      String(prospect.last_reply_content || "").trim()) {
+    return { allowed: false, reason: "terminal_contact_state", nextTouch: 0 };
+  }
+  const [history, idempotency, pending] = await Promise.all([
+    db.prepare("SELECT COUNT(DISTINCT message_id) AS touch_count FROM email_dispatch_logs WHERE prospect_id = ? AND message_id IS NOT NULL").bind(prospect.id).first(),
+    db.prepare("SELECT COUNT(DISTINCT idempotency_key) AS touch_count FROM outreach_idempotency WHERE prospect_id = ? AND status IN ('sent','scheduled','queued','provider_unknown')").bind(prospect.id).first(),
+    db.prepare("SELECT status FROM outreach_idempotency WHERE prospect_id = ? AND status IN ('reserved','queued','scheduled','provider_unknown') ORDER BY updated_at DESC LIMIT 1").bind(prospect.id).first()
+  ]) as any[];
+  if (pending) return { allowed: false, reason: "outreach_" + String(pending.status || "pending") + "_pending", nextTouch: 0 };
+  const touches = Math.max(Number(history?.touch_count || 0), Number(idempotency?.touch_count || 0), prospect.last_contact_at ? 1 : 0);
+  return { allowed: true, reason: "owner_manual_action", nextTouch: touches + 1 };
 }
 
 export async function getFounderOutreachEligibility(db: D1Database, prospect: any, now = Date.now()) {
