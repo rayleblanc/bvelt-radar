@@ -25,6 +25,10 @@ export function normalizePhoneE164(
     return `+${digits}`;
   }
 
+  // A leading 1 in an 11-digit NANP number is an explicit country code,
+  // unlike a bare 10-digit national number where the country is unknown.
+  if (!defaultCountry && digits.length === 11 && digits.startsWith("1")) return "+" + digits;
+
   const callingCodes: Record<string, string> = {
     US: "1", USA: "1", CA: "1", CANADA: "1",
     GB: "44", UK: "44", IE: "353", AU: "61", NZ: "64",
