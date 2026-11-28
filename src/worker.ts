@@ -4532,7 +4532,7 @@ export function resolveProspectContactability(prospect: any): {
     (status === "disqualified" && !scoreReviewOnly) ||
     ["unsubscribed", "complained", "hard_bounce", "do_not_contact", "rejected", "suppressed", "blocked"].includes(outcome) ||
     (!scoreReviewOnly && ["off_icp", "no_go", "do_not_contact", "suppressed", "blocked", "disqualified"].includes(decisionState));
-  const manualEmailAvailable = emailAvailable && !hardManualExclusion && !String(prospect?.last_reply_content || "").trim();
+  const manualEmailAvailable = emailAvailable && !hardManualExclusion && !sendConfirmed && !String(prospect?.last_reply_content || "").trim();
   return {
     commercial_prospect: commercialProspect,
     contact_available: contactAvailable,
