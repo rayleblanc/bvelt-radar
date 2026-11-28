@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { readFileSync } from "node:fs";
 import {
   sanitizeEmail,
   assessEmailTrust,
@@ -70,5 +71,21 @@ describe("ICP / category coherence", () => {
     });
     assert.equal(gate.blocked, true);
     assert.ok(gate.reasons.includes("off_icp_or_category_mismatch"));
+  });
+});
+
+
+describe("WhatsApp dialling variant audit trail", () => {
+  it("records national and international handoff attempts as tenant-scoped metadata only", () => {
+    const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
+    const worker = readFileSync(new URL("../src/worker.ts", import.meta.url), "utf8");
+
+    assert.match(app, /phone_variant: phoneVariant/);
+    assert.match(app, /recordProspectMessageEvent\(p\.id, 'message_channel_opened', 'whatsapp', option\.key\)/);
+    assert.match(app, /WhatsApp · \{option\.label\}/);
+    assert.match(worker, /phoneVariant !== null && \(channel !== "whatsapp" \|\| eventType !== "message_channel_opened" \|\| !\["national", "international"\]\.includes\(phoneVariant\)\)/);
+    assert.match(worker, /phone_variant: phoneVariant/);
+    assert.match(worker, /auth\.canAccessTenant\(String\(p\.tenant_id \|\| "founder"\)\)/);
+    assert.match(worker, /Copy and channel handoff are separate events; neither event marks a prospect contacted/);
   });
 });
