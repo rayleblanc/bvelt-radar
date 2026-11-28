@@ -52,6 +52,8 @@ interface Prospect {
   id: string;
   name: string;
   city: string;
+  location?: string | null;
+  country?: string | null;
   country_code?: string | null;
   trade: string;
   website: string | null;
