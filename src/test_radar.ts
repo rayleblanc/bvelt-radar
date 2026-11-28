@@ -88,11 +88,12 @@ tests.push({
 tests.push({
   name: "WhatsApp phone normalization supports national numbers and keeps account status unverified",
   run: () => {
-    assert(normalizeWhatsAppPhone("4155552671") === "14155552671", "US national 10-digit number must normalize to +1");
-    assert(normalizeWhatsAppPhone("1 (415) 555-2671") === "14155552671", "US national number stored with leading country code must normalize");
+    assert(normalizeWhatsAppPhone("4155552671", "US") === "14155552671", "US national 10-digit number must normalize to +1");
+    assert(normalizeWhatsAppPhone("1 (415) 555-2671", "US") === "14155552671", "US national number stored with leading country code must normalize");
     assert(normalizeWhatsAppPhone("+44 20 7946 0958", "GB") === "442079460958", "Explicit UK international number must remain intact");
     assert(normalizeWhatsAppPhone("020 7946 0958", "GB") === "442079460958", "UK national number must normalize with country metadata");
     assert(normalizeWhatsAppPhone("not-a-phone") === null, "Malformed phone must remain unavailable");
+    assert(normalizeWhatsAppPhone("4155552671") === null, "National numbers without country evidence must not be assigned a guessed calling code");
     assert(toWhatsAppUrl("4155552671", "", "US") === "https://wa.me/14155552671", "US national number must produce a direct wa.me URL");
   }
 });
