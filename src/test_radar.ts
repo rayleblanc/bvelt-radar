@@ -80,7 +80,7 @@ tests.push({
     assert(getManualSendPreflightError(unknown) === null, "Unknown jurisdiction is surfaced for owner judgement, not hidden behind a UI block");
     assert(getManualSendPreflightError(ukUnknownSubscriber) === null, "UK owner-review classification does not disable the manual action");
     assert(getManualSendPreflightError({ email: "not-an-email", city: "Austin, TX" }) === "valid_email_required", "Malformed email remains blocked");
-    assert(getManualSendPreflightError({ email: "owner@example.com", status: "unsubscribed" }) === "recipient_suppressed", "Unsubscribed recipients remain blocked");
+    assert(getManualSendPreflightError({ email: "owner@northstarplumbing.com", status: "unsubscribed" }) === "recipient_suppressed", "Unsubscribed recipients remain blocked");
     assert(getManualSendPreflightError({ email: "owner@example.com", status: "replied" }) === "recipient_suppressed", "A replied prospect is not available for cold manual outreach");
   }
 });
