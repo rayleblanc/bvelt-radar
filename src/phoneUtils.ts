@@ -1,7 +1,7 @@
 /**
  * Phone helpers for Bvelt Radar.
  * IMPORTANT: syntactic validity is not proof that a line is active or has WhatsApp.
- * Founder prospecting currently defaults to the North American Numbering Plan (US/CA).
+ * National numbers are never assigned a country code without explicit country evidence; an explicit 1-prefixed NANP number remains recognizable.
  */
 export type DefaultPhoneCountry = string;
 
