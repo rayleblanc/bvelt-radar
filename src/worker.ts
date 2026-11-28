@@ -4449,8 +4449,11 @@ export function getManualSendPreflightError(prospect: any): string | null {
   if (!parsed.valid || !parsed.email) return "valid_email_required";
   const status = String(prospect?.status || "").toLowerCase();
   const outcome = String(prospect?.outcome || "").toLowerCase();
-  if (["unsubscribed", "complained", "bounced", "suppressed", "blocked", "discarded", "replied"].includes(status) ||
-      ["unsubscribed", "complained", "hard_bounce", "do_not_contact"].includes(outcome)) {
+  const meta = (() => { try { return typeof prospect?.signals_json === "string" ? JSON.parse(prospect.signals_json || "{}") : (prospect?.signals_json || {}); } catch { return {}; } })();
+  const scoreReviewOnly = status === "disqualified" && ["below_minimum_score", "low_score_or_no_email"].includes(outcome);
+  if (["unsubscribed", "complained", "bounced", "suppressed", "blocked", "discarded", "replied", "off_icp"].includes(status) ||
+      (status === "disqualified" && !scoreReviewOnly) ||
+      ["unsubscribed", "complained", "hard_bounce", "do_not_contact", "rejected", "suppressed", "blocked"].includes(outcome)) {
     return "recipient_suppressed";
   }
   return null;
@@ -4496,7 +4499,7 @@ export function resolveProspectContactability(prospect: any): {
 } {
   const email = sanitizeEmail(prospect?.email);
   const phoneDigits = extractPhoneDigits(prospect?.phone);
-  const whatsappDirect = Boolean(normalizeWhatsAppPhone(prospect?.phone));
+  const whatsappDirect = Boolean(normalizeWhatsAppPhone(prospect?.phone, prospect?.country_code || prospect?.country || ""));
   let website = false;
   try {
     const raw = String(prospect?.website || "").trim();
@@ -4524,10 +4527,11 @@ export function resolveProspectContactability(prospect: any): {
   // Founder UI manual action is owner-controlled: ranking, ICP and jurisdiction
   // classifications do not hide a syntactically valid published email. Hard
   // suppression, replies and terminal delivery states remain unavailable.
-  const manualEmailAvailable = emailAvailable &&
-    !["bounced", "unsubscribed", "complained", "suppressed", "blocked", "discarded", "rejected", "replied"].includes(status) &&
-    !["unsubscribed", "complained", "hard_bounce", "do_not_contact"].includes(outcome) &&
-    !String(prospect?.last_reply_content || "").trim();
+  const hardManualExclusion = ["bounced", "unsubscribed", "complained", "suppressed", "blocked", "discarded", "rejected", "replied", "off_icp"].includes(status) ||
+    (status === "disqualified" && !scoreReviewOnly) ||
+    ["unsubscribed", "complained", "hard_bounce", "do_not_contact", "rejected", "suppressed", "blocked"].includes(outcome) ||
+    ["off_icp", "no_go", "do_not_contact", "suppressed", "blocked", "disqualified"].includes(decisionState);
+  const manualEmailAvailable = emailAvailable && !hardManualExclusion && !String(prospect?.last_reply_content || "").trim();
   return {
     commercial_prospect: commercialProspect,
     contact_available: contactAvailable,
@@ -11612,7 +11616,7 @@ export function hasEnrichableContactData(
   return validEmail || validPhone || realWebsite;
 }
 
-export function normalizeWhatsAppPhone(value: string | null | undefined, defaultCountry = "US"): string | null {
+export function normalizeWhatsAppPhone(value: string | null | undefined, defaultCountry = ""): string | null {
   // Strip a human-readable extension before extracting digits.
   const raw = String(value || "").trim().replace(/(?:ext\.?|extension|x|#)\s*\d+\s*$/i, "").trim();
   if (!raw) return null;
@@ -11620,7 +11624,7 @@ export function normalizeWhatsAppPhone(value: string | null | undefined, default
   let digits = raw.replace(/\D/g, "");
   if (raw.startsWith("00")) digits = digits.slice(2);
   if (!hasInternationalPrefix) {
-    const country = String(defaultCountry || "US").trim().toUpperCase();
+    const country = String(defaultCountry || "").trim().toUpperCase();
     const callingCodes: Record<string, string> = {
       US: "1", USA: "1", CA: "1", CANADA: "1",
       GB: "44", UK: "44", IE: "353", AU: "61", NZ: "64",
@@ -12672,7 +12676,9 @@ export function shouldUseManualWhatsAppFallback(email: unknown, phone: string | 
   // syntactically valid email available for owner-reviewed manual contact.
   // WhatsApp is only a fallback when no usable email address exists.
   void signals;
-  const hasDirectInternationalPhone = Boolean(normalizeWhatsAppPhone(phone));
+  const meta = (() => { try { return typeof signals === "string" ? JSON.parse(signals || "{}") : (signals || {}); } catch { return {}; } })();
+  const country = String(meta.country_code || meta.country || "");
+  const hasDirectInternationalPhone = Boolean(normalizeWhatsAppPhone(phone, country));
   const hasUsableEmail = sanitizeEmail(String(email || "")).valid;
   return hasDirectInternationalPhone && !hasUsableEmail;
 }
