@@ -9469,14 +9469,15 @@ export function calculateMultiFactorScore(
   // 5. Contactability (0 - 10 pts)
   let contactabilityNew = 0;
   if (email) {
-    contactabilityNew += isEmailValidated ? 6 : 4;
+    // A published email is a primary contact path even before provider validation.
+    contactabilityNew += 6;
+    if (isEmailValidated) contactabilityNew += 2;
     if (!email.endsWith("@gmail.com") && !email.endsWith("@yahoo.com") && !email.endsWith("@hotmail.com") && !email.endsWith("@outlook.com")) {
-      contactabilityNew += 2;
+      contactabilityNew += 1;
     }
   }
   if (phone) contactabilityNew += 2;
-  if (phone && !email) contactabilityNew += 3; // founder call path — no hard email requirement
-  if (item.website && isRealWebsite(item.website)) contactabilityNew += 2;
+  if (item.website && isRealWebsite(item.website)) contactabilityNew += 1;
   contactabilityNew = Math.min(10, Math.max(0, contactabilityNew));
 
   // 6. Evidence Confidence (0 - 10 pts)
@@ -9513,7 +9514,10 @@ export function calculateMultiFactorScore(
     : 0;
   evidenceConfidenceScore = Math.min(10, Math.max(0, evidenceConfidenceScore));
 
-  const totalScore = Math.round(needEvidenceScore + bveltFitScore + timingScore + commercialValueScore + evidenceConfidenceScore);
+  // Contactability is a first-class scoring dimension; previously this 0-10
+  // component was calculated but omitted from totalScore, making email leads
+  // look artificially weak despite having a usable business contact path.
+  const totalScore = Math.round(needEvidenceScore + bveltFitScore + timingScore + commercialValueScore + contactabilityNew + evidenceConfidenceScore);
 
   // Separate confidence score (0-100)
   let confidenceScore = 30 + detectedCount * 12;
