@@ -645,7 +645,7 @@ export default function App() {
     const normalized = toWhatsAppUrl(raw, message, country);
     const normalizedDigits = normalized?.match(/^https:\/\/wa\.me\/(\d{8,15})/)?.[1] || "";
     const callingCodes: Record<string, string> = { US: "1", USA: "1", CA: "1", GB: "44", UK: "44", IE: "353", AU: "61", NZ: "64", DE: "49", FR: "33", ES: "34", PT: "351", IT: "39", NL: "31", BE: "32", CH: "41", AT: "43", SE: "46", NO: "47", DK: "45", FI: "358", ZA: "27" };
-    const code = callingCodes[country] || "";
+    const code = callingCodes[country] || (sourceDigits.length === 11 && sourceDigits.startsWith("1") ? "1" : "");
     // Always expose both dialling forms. Keep the source form where it is
     // already national; when the source includes its calling code, strip it
     // for the no-code attempt. The second option is normalized E.164.
