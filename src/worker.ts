@@ -7603,7 +7603,7 @@ async function handleApproveJob(job: RadarJobMessage, env: Env): Promise<void> {
     return;
   }
   const syntacticallyValidEmail = sanitizeEmail(String(prospect.email || "")).valid;
-  const directWhatsApp = Boolean(normalizeWhatsAppPhone(prospect.phone));
+  const directWhatsApp = Boolean(normalizeWhatsAppPhone(prospect.phone, prospect.country_code || prospect.country || ""));
   if (!syntacticallyValidEmail && !directWhatsApp) {
     const holdAt = new Date().toISOString();
     await env.RADAR_DB.prepare("UPDATE prospects SET status = 'hold', outcome = 'no_valid_direct_channel', updated_at = ? WHERE id = ?")
@@ -7648,7 +7648,7 @@ async function handleOutreachJob(job: RadarJobMessage, env: Env): Promise<void> 
   // fallback when possible. Never treat the unverified email as deliverable.
   if (!sanitizeEmail(String(prospect.email || "")).valid && shouldUseManualWhatsAppFallback(prospect.email, prospect.phone, prospect.signals_json || "{}")) {
     const phoneDigits = extractPhoneDigits(prospect.phone);
-    const waPhone = normalizeWhatsAppPhone(prospect.phone);
+    const waPhone = normalizeWhatsAppPhone(prospect.phone, prospect.country_code || prospect.country || "");
     if (!phoneDigits) {
       await env.RADAR_DB.prepare("UPDATE prospects SET status = 'hold', outcome = 'whatsapp_phone_invalid', updated_at = ? WHERE id = ?")
         .bind(new Date().toISOString(), prospect_id).run();
