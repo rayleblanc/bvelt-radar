@@ -81,7 +81,7 @@ tests.push({
     assert(getManualSendPreflightError(ukUnknownSubscriber) === null, "UK owner-review classification does not disable the manual action");
     assert(getManualSendPreflightError({ email: "not-an-email", city: "Austin, TX" }) === "valid_email_required", "Malformed email remains blocked");
     assert(getManualSendPreflightError({ email: "owner@northstarplumbing.com", status: "unsubscribed" }) === "recipient_suppressed", "Unsubscribed recipients remain blocked");
-    assert(getManualSendPreflightError({ email: "owner@example.com", status: "replied" }) === "recipient_suppressed", "A replied prospect is not available for cold manual outreach");
+    assert(getManualSendPreflightError({ email: "owner@northstarplumbing.com", status: "replied" }) === "recipient_suppressed", "A replied prospect is not available for cold manual outreach");
   }
 });
 
