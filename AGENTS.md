@@ -246,3 +246,6 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - Active Worker routes `/api/events`, `/events`, `/api/reply` and `/webhook/events` share a public POST handler with no Firebase auth or provider signature validation.
 - The generic `handleProspectEvent` path can resolve a prospect by raw ID/email without tenant scoping. Do not expose this as a public write API.
 - Remove unused aliases or require verified Firebase identity plus tenant ownership; provider webhooks must verify signatures and bind to provider dispatch receipts. Add negative cross-tenant route tests before release.
+
+## 18. P2 security hygiene — public /health must not expose tenant diagnostics
+- `/health?tenant_id=...` currently returns tenant prospect counts and internal queue/provider/Telegram/circuit-breaker diagnostics without Firebase auth. Keep public liveness minimal; require service/tenant auth for detailed diagnostics.
