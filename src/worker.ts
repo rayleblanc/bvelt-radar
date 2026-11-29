@@ -7883,6 +7883,10 @@ async function handleOutreachJob(job: RadarJobMessage, env: Env): Promise<void> 
   let draft: Awaited<ReturnType<typeof generateAICopy>>;
   try {
     draft = await generateAICopy(prospect, prospect.variant_id || 'missed_calls', env, missionConfig);
+    const normalizedDraft = normalizeGeneratedMessage(draft, "email");
+    if (!normalizedDraft) throw new Error("Generated email subject or body is empty");
+    draft.subject = normalizedDraft.subject;
+    draft.body = normalizedDraft.body;
   } catch (error: any) {
     await releaseBudget(env.RADAR_DB, tenantId, "finalize_units", 1);
     const reason = String(error?.message || error || "message_generation_failed").slice(0, 180);
