@@ -163,35 +163,31 @@ Read-only D1 query matching the Worker workbench aggregation:
 **Criterio de fix:** restaurar `evaluateFounderOutreachEligibility` para cooldown/touch cap también en manual Founder, permitiendo override solo del score/ICP/jurisdiction soft gates que la política autorice. Mantener confirmación explícita y hard guards. Test: contactado hace 1 día, 4 touches, cooldown activo → bloqueado; prospect nuevo → permitido; reply/suppression/pending → bloqueado. No enviar outreach real en QA.
 
 
-## 13. P0 — Resend webhook signature helper exists but is not wired into the active Worker
+## 13. Resend webhook signature guard — wired in active source, exact deploy SHA pending
 
-### RADAR-QA-011 — public webhook accepts provider-shaped JSON without Svix verification
-**Severity:** P0 — production data-integrity/security gate.
+### RADAR-QA-011 — static PASS for Svix verification; route-level test gap remains
+**Corrected severity:** no confirmed P0 in current source.
 **Evidence:**
-- Active route `POST /webhook/resend` in `src/worker.ts` reads `request.text()`, parses JSON and immediately processes provider events. The route reads `svix-id` only as an event ID; it does not read/verify `svix-timestamp` or `svix-signature`.
-- Repository search of the active `src/worker.ts` found no references to `verifySvixWebhookSignature`, `RESEND_WEBHOOK_SIGNING_SECRET`, `RESEND_WEBHOOK_SECRET`, `svix-signature` or `svix-timestamp`.
-- The helper `src/resendWebhookSecurity.ts::verifySvixWebhookSignature` exists and its unit test validates exact raw-body HMAC and timestamp tolerance, but the active Worker does not import or call it.
-- Cloudflare Radar settings contain `RESEND_WEBHOOK_SIGNING_SECRET` as a secret binding, but the active Worker does not use it. `RESEND_API_KEY` is also present. Secret values were not read.
-- Resend webhook is enabled and points to the Radar Worker. Its recent event delivery attempts all returned success; this only proves the endpoint returned 2xx, not that it authenticated the provider.
-- The handler maps inbound `email.received` events to `replied` using the supplied `data.from` and can fall back to the supplied subject when the Resend API fetch fails. It then records the event against a dispatch receipt selected by recipient email. Without signature verification, a caller who knows a prospect email can forge a provider-shaped reply event and poison CRM state. Delivery events can likewise be forged if a valid provider message ID is known.
-- `tests/resendWebhookSecurity.test.ts` tests the helper in isolation and checks tenant-scoped receipt mapping, but does not assert that the active `/webhook/resend` route rejects missing/invalid/stale signatures. This is why the helper tests do not protect the runtime.
+- The active `src/worker.ts` computes `resendSigningSecret = env.RESEND_WEBHOOK_SIGNING_SECRET` and, for `POST /webhook/resend`, calls `verifySvixWebhookSignature(await request.clone().text(), request.headers, resendSigningSecret)` before accepting the webhook.
+- `webhookOk` requires the signature result when the dedicated secret binding is present; only if that binding is absent does it fall back to the shared webhook token in the URL.
+- Cloudflare settings contain `RESEND_WEBHOOK_SIGNING_SECRET` as a secret binding. Its value was not read.
+- A global authorization gate rejects requests unless `isAuthorized`, `webhookOk`, or an explicitly tenant-scoped authenticated route applies.
+- `src/resendWebhookSecurity.ts` and `tests/resendWebhookSecurity.test.ts` cover raw-body HMAC and timestamp tolerance. No dedicated route-level test was found proving that `/webhook/resend` rejects missing, invalid, tampered and stale signatures.
+- The latest live Radar deployment re-read is version `442a6156-0968-4f0d-a51b-7e0e14ed542b`, 100% traffic, created 2026-11-29 16:44:26 UTC. Its metadata source is Wrangler and does not expose a Git SHA. Current source includes the guard; exact source-to-deployment provenance remains unproven.
 
-**Required fix before any production acceptance:** verify the exact raw body with `verifySvixWebhookSignature(rawText, request.headers, env.RESEND_WEBHOOK_SIGNING_SECRET)` before JSON parsing or any side effect; return 401/400 on failure; make the signature guard mandatory for `/webhook/resend` only, and keep other providers behind their own authenticated/signature checks. Add route-level tests for valid, missing, invalid, tampered-body and stale-timestamp signatures. No test event should be posted to production.
+**Required validation:** add route-level negative tests and verify the dedicated secret is non-empty without exposing it; use staging or a local fixture, never post test events to production. Do not keep the previous “unsigned webhook” P0 claim as a confirmed current-source finding.
 
+## 14. Generic event aliases — authenticated, but legacy scope is broad
 
-## 14. P0 — legacy event routes are public write endpoints without tenant authentication
-
-### RADAR-QA-012 — unauthenticated event API can mutate prospect state by ID/email
-**Severity:** P0 — cross-tenant data-integrity/authentication gate.
+### RADAR-QA-012 — generic event writes rely on a shared secret/service authorization
+**Corrected severity:** P2 design-hardening concern, not a public unauthenticated write.
 **Evidence:**
-- The active Worker groups `POST /api/events`, `/events`, `/api/reply`, `/webhook/events`, `/webhook/resend` and `/webhook/brevo` in one route branch. The branch parses JSON and calls `handleProspectEvent` without a Firebase ID-token guard or provider signature check for the generic paths.
-- For `provider_source !== "resend"`, `handleProspectEvent` loads a prospect with `SELECT * FROM prospects WHERE id = ?` or by email, without tenant scope or owner identity.
-- The event body controls `event_type` and `content`; supported classifications can update status/outcome, create events, change cooldown/suppression state and send Telegram notifications for some event types.
-- The Resend path does use tenant-scoped dispatch receipts, but the missing Svix signature allows forged provider events to reach that mapping.
-- The repository has a legacy `server.ts` handler for generic event paths, but the active `worker.ts` route remains exposed. No production mutation was attempted.
-
-**Required fix:** remove/deprecate unused generic event aliases or require Firebase auth and verify owner/tenant before resolving prospect IDs; provider-specific webhook routes must verify their own signature and bind events to dispatch receipts. Never let a public body choose a prospect ID and write across tenants. Add negative route tests for missing auth, wrong tenant, forged provider events and valid owner-scoped events.
-
+- The global Worker authorization gate runs before the event handler.
+- `/api/events`, `/events`, `/api/reply`, `/webhook/events` and `/webhook/brevo` require either an authorized service/session request or the configured shared webhook token in the query string. They are not accepted as anonymous requests.
+- For `provider_source !== "resend"`, `handleProspectEvent` can resolve a prospect by ID/email without tenant scoping. That path is reachable only after the global authorization/webhook-token gate.
+- The Resend-specific path uses the signed Svix contract and provider dispatch-receipt mapping.
+**Risk:** a leaked shared webhook token or service key could invoke legacy unscoped event mutation across scopes. This is a privileged-secret blast-radius concern, not an unauthenticated Internet write.
+**Hardening:** deprecate unused aliases; restrict generic event tokens to Founder scope; require provider-specific signatures and tenant-scoped receipts for any tenant event. Add negative tests for missing token, wrong token, cross-tenant receipt and authorized Founder event.
 
 ## 15. P2 — public health endpoint exposes tenant and operational diagnostics
 
@@ -229,3 +225,8 @@ Read-only aggregate of the 31 `whatsapp_manual_ready` Founder rows:
 - Latest GitHub Actions run filtered to `main`: Radar CI push success on 2026-11-17 16:57 UTC, SHA `f6613223...`. No main Actions run appears after Nov 17 in the queried history.
 - Current Nov 29 source commits and active Worker deployment metadata are not associated with a verified exact-SHA GitHub Actions result in this audit.
 - No workflow was triggered; Actions quota was not consumed. Cloudflare deployment version/traffic is not a substitute for exact-SHA test evidence.
+
+
+## 18. Cloudflare live version recheck
+- Radar Worker latest deployment: `53df4a22-da77-4a45-ac5b-b39e6f953117`, version `442a6156-0968-4f0d-a51b-7e0e14ed542b`, 100% traffic, created 2026-11-29 16:44:26 UTC.
+- This supersedes earlier deployment IDs/versions in the historical sections above. Metadata source is Wrangler; exact Git SHA provenance was not available in the version metadata.
