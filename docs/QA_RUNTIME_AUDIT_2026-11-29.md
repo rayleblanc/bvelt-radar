@@ -301,3 +301,17 @@ Current AGENTS.md sections 15–16 intentionally distinguish owner-approved manu
 - The 6 CONSENT_REQUIRED and 9 POLICY_UNKNOWN delivered records are not proof of unlawful sending; they show manual owner actions under this documented exception.
 - This remains a P1 auditability gap before scaling outbound. Improve the confirmation into a structured, timestamped owner declaration with lawful-basis category and evidence/source reference; if the owner cannot supply a basis, keep the contact in review.
 - Autonomous outreach remains correctly gated by SEND_ALLOWED. Do not remove that gate or silently change the manual policy without updating AGENTS.md and its tests.
+
+
+## 16. Cloudflare CPU telemetry rechecked — 7-day window, 2026-11-29
+
+Read-only telemetry query confirms five historical CPU-exhaustion responses in the last seven days:
+- `GET /api/prospects`: 2 × HTTP 503, outcome `exceededCpu`.
+- `GET /prospects`: 2 × HTTP 503, outcome `exceededCpu`.
+- `POST /api/prospects/attack-kit`: 1 × HTTP 503, outcome `exceededCpu`.
+- All five events occurred in the same short burst on 2026-11-24 UTC; none appeared in the latest six-hour sample reviewed earlier.
+- Event wall times were approximately 378–699 ms and reported CPU times 9–57 ms. These event metrics do not by themselves identify the expensive operation; they confirm the runtime outcome and need correlation with the route's D1 query/scoring path.
+- The existing code review identifies per-row lazy Founder scoring migration and ordered prospect retrieval as a likely contributor for `/prospects`; this remains a hypothesis until reproduced against a bounded synthetic fixture.
+- No production requests, queue work, D1 writes or deployments were generated for this check.
+
+**Next diagnostic before fixes:** profile the read path with a representative synthetic D1 fixture; inspect query plan and rows scanned; benchmark route with migration enabled/disabled; add an index matching the filter/order if it improves the measured plan; ensure migration is bounded and not performed synchronously for every listing request. Keep endpoint response and pagination contract stable.
