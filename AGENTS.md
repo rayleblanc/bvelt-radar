@@ -269,3 +269,8 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 ### Scope correction — jurisdiction gate
 - The autonomous outreach predicate does require emailTrustPolicy.status === SEND_ALLOWED. The bypass is specifically manual Founder dispatch: getManualSendPreflightError() does not enforce resolveFounderEmailPolicy().
 - Do not use manual Founder email for CONSENT_REQUIRED, OWNER_REVIEW or POLICY_UNKNOWN until the manual route applies the same fail-closed gate. Do not describe the autonomous path as missing this check.
+
+## 22. Manual jurisdiction policy clarification — 2026-11-29
+- Correction to section 21: current product policy in sections 15–16 intentionally permits an explicit Founder manual email action to proceed even when autonomous jurisdiction classification is OWNER_REVIEW, CONSENT_REQUIRED or POLICY_UNKNOWN. Do not treat those labels alone as an automatic block on the manual UI.
+- The manual confirmation currently asks the owner to attest to a valid basis and no opt-out, but it does not persist the basis type, source, evidence reference or jurisdiction-specific rationale. This is an auditability gap before scaling outbound, not proof that the historic messages were unlawful.
+- Preserve the autonomous SEND_ALLOWED gate. Improve manual owner confirmation into a structured, timestamped basis declaration; if the owner cannot provide a basis, keep the contact in review. Update AGENTS and tests together if the policy is changed.
