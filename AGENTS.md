@@ -279,3 +279,12 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - Production currently has FOUNDER_AUTO_OUTREACH=false; autonomous Founder dispatch is disabled. Do not change it during QA.
 - Code currently defaults FOUNDER_AUTO_OUTREACH to true when the binding is absent/empty. This is fail-open; change the code default to false in the post-diagnostic fix round and require explicit environment opt-in.
 - RESEND_API_KEY and sender identity bindings are present, so manual dispatch remains technically possible when an owner explicitly approves. Do not send during QA.
+
+
+## 24. Superseding correction — Founder manual recipient cadence (2026-11-29)
+- The earlier section 17 statement that manual Founder email bypasses the two-touch cap and soft cadence cooldown is superseded by code change 5869118b1f5fd3cf9964bd8982e1b0923efa38fa.
+- Current source now routes getFounderManualEmailEligibility() through getFounderOutreachEligibility(); both enforce hard recipient state, reply stop, pending/ambiguous dispatch, two-touch cap, stored cooldown_until, minimum five-day interval and 45-day follow-up window.
+- src/App.tsx also computes contact-history/touch counts for the workbench and hides manual email readiness when cooldown or cadence is exhausted.
+- Manual owner review may still bypass soft score/ICP and the autonomous daily campaign quota under the documented policy. The manual jurisdiction attestation remains an auditability gap: persist basis category, source, evidence reference, timestamp and jurisdiction rationale before scaling outbound.
+- Regression tests now explicitly cover new prospect allowed, eligible follow-up, stored cooldown blocked, two-touch cap blocked, recent contact blocked, pending dispatch blocked and reply blocked.
+- Exact-SHA Cloudflare build 0e41418b-6754-42ca-8295-f64deb4c7b98 was observed QUEUED for this commit at 17:19:23 UTC. It has not yet been proven green or deployed. Production still served the previous deployment at the last read-back; do not claim the fix is live until build and deployment evidence confirm it.
