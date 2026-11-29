@@ -1751,12 +1751,7 @@ const submitDecision = async (prospectId: string, action: string, ownerManualApp
                                 Enviar correo
                               </button>
                             )}
-                            {canOpenWhatsApp && getWhatsAppOptions(p, whatsappMessageBody).map(option => ( 
-                            {p.phone && !canOpenWhatsApp && (
-                              <span className="text-[10px] text-amber-300" title="No se ha podido normalizar el número. Esto no demuestra que no tenga WhatsApp.">
-                                Añade el país del prospecto o un prefijo internacional para abrir WhatsApp.
-                              </span>
-                            )}
+                            {canOpenWhatsApp && getWhatsAppOptions(p, whatsappMessageBody).map(option => (
                               <a
                                 key={option.key}
                                 href={toWhatsAppLaunchUrl(p.phone, whatsappMessageBody, window.navigator.userAgent, getProspectPhoneCountry(p)) || option.url}
@@ -1772,6 +1767,11 @@ const submitDecision = async (prospectId: string, action: string, ownerManualApp
                                 WhatsApp · {option.label}
                               </a>
                             ))}
+                            {p.phone && !canOpenWhatsApp && (
+                              <span className="text-[10px] text-amber-300" title="No se ha podido normalizar el número. Esto no demuestra que no tenga WhatsApp.">
+                                Añade el país del prospecto o un prefijo internacional para abrir WhatsApp.
+                              </span>
+                            )}
                             {currentMode === 'founder' && p.outcome === 'whatsapp_manual_ready' && (
                               <button
                                 type="button"
