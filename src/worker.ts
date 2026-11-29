@@ -131,7 +131,7 @@ export function normalizeGeneratedMessage(
   const rawSubject = typeof value?.subject === "string" ? value.subject.trim() : "";
   const subject = channel === "whatsapp"
     ? ""
-    : rawSubject.replace(/^(?:(?:re|fwd):\\s*)+/i, "").trim();
+    : rawSubject.replace(/^(?:(?:re|fwd):\s*)+/i, "").trim();
   if (channel === "email" && !subject) return null;
   return { subject, body };
 }
