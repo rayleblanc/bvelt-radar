@@ -274,3 +274,8 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - Correction to section 21: current product policy in sections 15–16 intentionally permits an explicit Founder manual email action to proceed even when autonomous jurisdiction classification is OWNER_REVIEW, CONSENT_REQUIRED or POLICY_UNKNOWN. Do not treat those labels alone as an automatic block on the manual UI.
 - The manual confirmation currently asks the owner to attest to a valid basis and no opt-out, but it does not persist the basis type, source, evidence reference or jurisdiction-specific rationale. This is an auditability gap before scaling outbound, not proof that the historic messages were unlawful.
 - Preserve the autonomous SEND_ALLOWED gate. Improve manual owner confirmation into a structured, timestamped basis declaration; if the owner cannot provide a basis, keep the contact in review. Update AGENTS and tests together if the policy is changed.
+
+## 23. Autonomous outreach runtime flag — 2026-11-29
+- Production currently has FOUNDER_AUTO_OUTREACH=false; autonomous Founder dispatch is disabled. Do not change it during QA.
+- Code currently defaults FOUNDER_AUTO_OUTREACH to true when the binding is absent/empty. This is fail-open; change the code default to false in the post-diagnostic fix round and require explicit environment opt-in.
+- RESEND_API_KEY and sender identity bindings are present, so manual dispatch remains technically possible when an owner explicitly approves. Do not send during QA.
