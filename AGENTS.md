@@ -256,3 +256,12 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 
 ## 20. Latest deployment metadata — 2026-11-29 16:50 UTC
 - Active Radar deployment `0aa86a4e-4ba9-4a8f-8027-43c110326caa`, version `c16b168b-34e7-4985-b787-48a47115d729`, 100% traffic, created 16:50:16 UTC. Supersedes the 16:44 `442a6156` note. Wrangler metadata still does not prove exact Git SHA.
+
+
+## 21. Immediate outbound safety gate — 2026-11-29 recheck
+- **Do not dispatch Founder email** until server-side enforcement blocks CONSENT_REQUIRED, OWNER_REVIEW, and POLICY_UNKNOWN. The policy helper currently classifies these states but getManualSendPreflightError() does not enforce them; read-only D1 shows 6 CONSENT_REQUIRED and 9 POLICY_UNKNOWN prospects currently marked delivered.
+- Founder manual approval may bypass automated campaign quota only. It must never bypass recipient cooldown, touch cap, hard suppression, reply stop, idempotency, jurisdiction policy, or reputation controls.
+- Do not send WhatsApp to any whatsapp_manual_ready prospect without a verified account and explicit recipient opt-in with a verifiable evidence reference. Current aggregate: 31 drafts, 1 account verification, 0 explicit opt-ins.
+- Preserve all existing suppressions and historical events. No retry, bulk dispatch, WhatsApp handoff, or outbound message while the legal/consent gate is open.
+- Sender governor continues at its conservative cap; delivery_delayed must not be counted as a hard bounce after the taxonomy fix. Do not invoke state-mutating governor reset as an audit shortcut.
+- Evidence: docs/QA_RUNTIME_AUDIT_2026-11-29.md sections 20–22 and https://github.com/rayleblanc/LocalFlowPro/blob/main/docs/QA_EVIDENCE_LOG_2026-11-29.md.
