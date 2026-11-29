@@ -60,7 +60,6 @@ npx wrangler secret put GEMINI_SECONDARY_API_KEY # Key Secundaria para ampliaci�
 npx wrangler secret put GROQ_API_KEY             # Key de Groq (GPT-OSS 20B/120B)
 npx wrangler secret put HUNTER_API_KEY           # Búsqueda de emails en dominio (max 8/día)
 npx wrangler secret put ABSTRACT_API_KEY         # Validación de entregabilidad
-npx wrangler secret put GITHUB_ACTIONS_TOKEN_SECRET # GitHub Actions: dispatch de Scrapling (Secret cifrado; el binding legacy GITHUB_ACTIONS_TOKEN se ignora)
 npx wrangler secret put RADAR_SIDECAR_CALLBACK_KEY # Autenticación del callback Scrapling
 ```
 
@@ -84,20 +83,18 @@ curl -F "url=https://bvelt-radar.TU_SUBDOMINIO.workers.dev/telegram-webhook" \
   https://api.telegram.org/botTU_TELEGRAM_BOT_TOKEN/setWebhook
 ```
 
-### 5. Desplegar el Worker
+### 5. Verificar y desplegar el Worker
 
-En **Cloudflare Workers Builds** configura:
+El gate obligatorio es `npm run verify:release`: audit de dependencias, TypeScript, suite `test:radar` y build. `wrangler.toml` ejecuta ese comando como pre-build de Wrangler, por lo que `npm run deploy` no debe publicar si falla la verificación.
 
-- **Build command:** `npm run verify:release`
-- **Optional sidecar tests:** `npm run test:sidecar` (manual; Scrapling is not part of the core Worker release)
-- **Deploy command:** `npm run deploy`
-
-El script de despliegue ejecuta `npx wrangler deploy`. No uses `npm wrangler deploy`.
-
-Para un despliegue manual:
 ```bash
+npm run verify:release
 npm run deploy
 ```
+
+`npm run deploy` ejecuta `npx wrangler deploy`. No uses `npm wrangler deploy`.
+
+`npm run test:sidecar` es opcional y manual; Scrapling no forma parte del camino crítico de Tenant ni del release del Worker. GitHub Actions no es una dependencia de runtime ni requiere un token en el Worker.
 
 ---
 
