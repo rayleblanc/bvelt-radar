@@ -11666,12 +11666,12 @@ const RADAR_WHATSAPP_PREFIXES = [...new Set(Object.values(RADAR_WHATSAPP_COUNTRY
 
 function resolveRadarWhatsAppCountryCode(countryHint: string): string | null {
   const raw = String(countryHint || "").trim().toUpperCase();
-  const key = raw.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^A-Z]/g, "");
+  const key = raw.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Z]/g, "");
   if (key && RADAR_WHATSAPP_COUNTRY_CODES[key]) return RADAR_WHATSAPP_COUNTRY_CODES[key];
   const aliases = Object.keys(RADAR_WHATSAPP_COUNTRY_CODES).sort((a, b) => b.length - a.length);
   const embedded = aliases.find(alias => key.includes(alias));
   if (embedded) return RADAR_WHATSAPP_COUNTRY_CODES[embedded];
-  const tokens = raw.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toUpperCase().split(/[^A-Z]+/).filter(Boolean);
+  const tokens = raw.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().split(/[^A-Z]+/).filter(Boolean);
   for (const token of tokens) {
     if (RADAR_WHATSAPP_COUNTRY_CODES[token]) return RADAR_WHATSAPP_COUNTRY_CODES[token];
   }
@@ -11679,51 +11679,51 @@ function resolveRadarWhatsAppCountryCode(countryHint: string): string | null {
 }
 
 export function normalizeWhatsAppPhone(value: string | null | undefined, defaultCountry = ""): string | null {
-  const raw = String(value || "").trim().replace(/(?:ext\\.?|extension|x|#)\\s*\\d+\\s*$/i, "").trim();
+  const raw = String(value || "").trim().replace(/(?:ext\.?|extension|x|#)\s*\d+\s*$/i, "").trim();
   if (!raw) return null;
   const hasPlus = raw.startsWith("+");
   const hasInternational00 = raw.startsWith("00");
-  let digits = raw.replace(/\\D/g, "");
+  let digits = raw.replace(/\D/g, "");
   if (hasInternational00) digits = digits.slice(2);
   if (!digits) return null;
 
   const countryCode = resolveRadarWhatsAppCountryCode(defaultCountry);
   if (hasPlus || hasInternational00) {
-    return /^[1-9]\\d{7,14}$/.test(digits) ? digits : null;
+    return /^[1-9]\d{7,14}$/.test(digits) ? digits : null;
   }
 
   if (countryCode === "1" && digits.startsWith("011")) {
     digits = digits.slice(3);
-    return /^[1-9]\\d{7,14}$/.test(digits) ? digits : null;
+    return /^[1-9]\d{7,14}$/.test(digits) ? digits : null;
   }
 
   // Keep a recognized country prefix even when it differs from the business default.
   const storedInternationalPrefix = RADAR_WHATSAPP_PREFIXES.find(prefix => {
     const minLength = prefix === "1" ? 11 : prefix.length + 9;
-    return prefix !== countryCode && digits.startsWith(prefix) && digits.length >= minLength && /^[1-9]\\d{7,14}$/.test(digits);
+    return prefix !== countryCode && digits.startsWith(prefix) && digits.length >= minLength && /^[1-9]\d{7,14}$/.test(digits);
   });
   if (storedInternationalPrefix) return digits;
 
   if (countryCode) {
     const minInternationalLength = countryCode === "1" ? 11 : countryCode.length + 9;
     if (digits.startsWith(countryCode) && digits.length >= minInternationalLength) {
-      return /^[1-9]\\d{7,14}$/.test(digits) ? digits : null;
+      return /^[1-9]\d{7,14}$/.test(digits) ? digits : null;
     }
     if (countryCode === "1") {
       if (digits.length === 11 && digits.startsWith("1")) return digits;
-      if (digits.length !== 10 || !/^[2-9]\\d{2}[2-9]\\d{6}$/.test(digits)) return null;
+      if (digits.length !== 10 || !/^[2-9]\d{2}[2-9]\d{6}$/.test(digits)) return null;
       return "1" + digits;
     }
     // Italy keeps its leading zero in international format.
     if (countryCode !== "39" && digits.startsWith("0")) digits = digits.slice(1);
     const normalized = countryCode + digits;
-    return /^[1-9]\\d{7,14}$/.test(normalized) ? normalized : null;
+    return /^[1-9]\d{7,14}$/.test(normalized) ? normalized : null;
   }
 
   // Recognize plausible full international numbers stored without '+'.
   for (const prefix of RADAR_WHATSAPP_PREFIXES) {
     const minLength = prefix === "1" ? 11 : prefix.length + 9;
-    if (digits.startsWith(prefix) && digits.length >= minLength && /^[1-9]\\d{7,14}$/.test(digits)) {
+    if (digits.startsWith(prefix) && digits.length >= minLength && /^[1-9]\d{7,14}$/.test(digits)) {
       return digits;
     }
   }
