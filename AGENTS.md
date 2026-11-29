@@ -253,3 +253,6 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 ## 19. Radar deployment and webhook gate recheck — 2026-11-29 16:50 UTC
 - Active deployment: `53df4a22-da77-4a45-ac5b-b39e6f953117`, version `442a6156-0968-4f0d-a51b-7e0e14ed542b`, 100% traffic, created 16:44:26 UTC. This supersedes the older `d7ea6cd9` note.
 - The active source contains the Svix verification guard. Version metadata source is Wrangler and does not expose an exact Git SHA; retain exact-SHA validation as a separate release gate.
+
+## 20. Latest deployment metadata — 2026-11-29 16:50 UTC
+- Active Radar deployment `0aa86a4e-4ba9-4a8f-8027-43c110326caa`, version `c16b168b-34e7-4985-b787-48a47115d729`, 100% traffic, created 16:50:16 UTC. Supersedes the 16:44 `442a6156` note. Wrangler metadata still does not prove exact Git SHA.
