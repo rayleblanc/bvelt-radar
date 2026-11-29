@@ -11644,44 +11644,94 @@ export function hasEnrichableContactData(
   return validEmail || validPhone || realWebsite;
 }
 
-export function normalizeWhatsAppPhone(value: string | null | undefined, defaultCountry = ""): string | null {
-  // Strip a human-readable extension before extracting digits.
-  const raw = String(value || "").trim().replace(/(?:ext\.?|extension|x|#)\s*\d+\s*$/i, "").trim();
-  if (!raw) return null;
-  const hasInternationalPrefix = raw.startsWith("+") || raw.startsWith("00");
-  let digits = raw.replace(/\D/g, "");
-  if (raw.startsWith("00")) digits = digits.slice(2);
-  if (!hasInternationalPrefix) {
-    // An 11-digit NANP number beginning with 1 already contains its calling code;
-    // accepting it does not infer a country from a national-only 10-digit number.
-    if (!defaultCountry && digits.length === 11 && digits.startsWith("1")) {
-      return digits;
-    }
-    const country = String(defaultCountry || "").trim().toUpperCase();
-    const callingCodes: Record<string, string> = {
-      US: "1", USA: "1", CA: "1", CANADA: "1",
-      GB: "44", UK: "44", IE: "353", AU: "61", NZ: "64",
-      DE: "49", FR: "33", ES: "34", PT: "351", IT: "39",
-      NL: "31", BE: "32", CH: "41", AT: "43", SE: "46",
-      NO: "47", DK: "45", FI: "358", ZA: "27"
-    };
-    const code = callingCodes[country];
-    if (!code) return null;
-    if (code === "1" && digits.length === 11 && digits.startsWith("1")) {
-      // Already has the NANP country code, but was stored without '+'.
-    } else if (code === "1" && digits.length === 10) {
-      digits = "1" + digits;
-    } else if (code !== "1" && digits.startsWith(code)) {
-      // National storage sometimes includes the calling code without '+'.
-    } else if (code !== "1" && digits.length >= 7 && digits.length <= 12) {
-      digits = code + digits.replace(/^0+/, "");
-    } else return null;
+const RADAR_WHATSAPP_COUNTRY_CODES: Record<string, string> = {
+  US: "1", USA: "1", UNITEDSTATES: "1", UNITEDSTATESOFAMERICA: "1", ESTADOSUNIDOS: "1",
+  CA: "1", CAN: "1", CANADA: "1",
+  GB: "44", GBR: "44", UK: "44", UNITEDKINGDOM: "44", GREATBRITAIN: "44", REINOUNIDO: "44",
+  AU: "61", AUS: "61", AUSTRALIA: "61", NZ: "64", NZL: "64", NEWZEALAND: "64", NUEVAZELANDA: "64",
+  IE: "353", IRL: "353", IRELAND: "353", IRLANDA: "353",
+  DE: "49", DEU: "49", GERMANY: "49", ALEMANIA: "49", FR: "33", FRA: "33", FRANCE: "33", FRANCIA: "33",
+  ES: "34", ESP: "34", SPAIN: "34", ESPANA: "34", IT: "39", ITA: "39", ITALY: "39", ITALIA: "39",
+  PT: "351", PRT: "351", PORTUGAL: "351", NL: "31", NLD: "31", NETHERLANDS: "31", PAISESBAJOS: "31",
+  BE: "32", BEL: "32", BELGIUM: "32", BELGICA: "32", CH: "41", CHE: "41", SWITZERLAND: "41", SUIZA: "41",
+  AT: "43", AUT: "43", AUSTRIA: "43", SE: "46", SWE: "46", SWEDEN: "46", SUECIA: "46",
+  NO: "47", NOR: "47", NORWAY: "47", NORUEGA: "47", DK: "45", DNK: "45", DENMARK: "45", DINAMARCA: "45",
+  FI: "358", FIN: "358", FINLAND: "358", FINLANDIA: "358", PL: "48", POL: "48", POLAND: "48", POLONIA: "48",
+  CZ: "420", CZE: "420", CZECHIA: "420", CHEQUIA: "420", GR: "30", GRC: "30", GREECE: "30", GRECIA: "30",
+  RO: "40", ROU: "40", ROMANIA: "40", RUMANIA: "40", HU: "36", HUN: "36", HUNGARY: "36", HUNGRIA: "36",
+  ZA: "27", ZAF: "27", SOUTHAFRICA: "27", SUDAFRICA: "27", CU: "53", CUB: "53", CUBA: "53"
+};
+const RADAR_WHATSAPP_PREFIXES = [...new Set(Object.values(RADAR_WHATSAPP_COUNTRY_CODES))]
+  .sort((a, b) => b.length - a.length);
+
+function resolveRadarWhatsAppCountryCode(countryHint: string): string | null {
+  const raw = String(countryHint || "").trim().toUpperCase();
+  const key = raw.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^A-Z]/g, "");
+  if (key && RADAR_WHATSAPP_COUNTRY_CODES[key]) return RADAR_WHATSAPP_COUNTRY_CODES[key];
+  const aliases = Object.keys(RADAR_WHATSAPP_COUNTRY_CODES).sort((a, b) => b.length - a.length);
+  const embedded = aliases.find(alias => key.includes(alias));
+  if (embedded) return RADAR_WHATSAPP_COUNTRY_CODES[embedded];
+  const tokens = raw.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toUpperCase().split(/[^A-Z]+/).filter(Boolean);
+  for (const token of tokens) {
+    if (RADAR_WHATSAPP_COUNTRY_CODES[token]) return RADAR_WHATSAPP_COUNTRY_CODES[token];
   }
-  return /^[1-9]\d{7,14}$/.test(digits) ? digits : null;
+  return null;
 }
 
-export function buildWhatsAppClickToChatUrl(phone: string, message: string): string | null {
-  const normalized = normalizeWhatsAppPhone(phone);
+export function normalizeWhatsAppPhone(value: string | null | undefined, defaultCountry = ""): string | null {
+  const raw = String(value || "").trim().replace(/(?:ext\\.?|extension|x|#)\\s*\\d+\\s*$/i, "").trim();
+  if (!raw) return null;
+  const hasPlus = raw.startsWith("+");
+  const hasInternational00 = raw.startsWith("00");
+  let digits = raw.replace(/\\D/g, "");
+  if (hasInternational00) digits = digits.slice(2);
+  if (!digits) return null;
+
+  const countryCode = resolveRadarWhatsAppCountryCode(defaultCountry);
+  if (hasPlus || hasInternational00) {
+    return /^[1-9]\\d{7,14}$/.test(digits) ? digits : null;
+  }
+
+  if (countryCode === "1" && digits.startsWith("011")) {
+    digits = digits.slice(3);
+    return /^[1-9]\\d{7,14}$/.test(digits) ? digits : null;
+  }
+
+  // Keep a recognized country prefix even when it differs from the business default.
+  const storedInternationalPrefix = RADAR_WHATSAPP_PREFIXES.find(prefix => {
+    const minLength = prefix === "1" ? 11 : prefix.length + 9;
+    return prefix !== countryCode && digits.startsWith(prefix) && digits.length >= minLength && /^[1-9]\\d{7,14}$/.test(digits);
+  });
+  if (storedInternationalPrefix) return digits;
+
+  if (countryCode) {
+    const minInternationalLength = countryCode === "1" ? 11 : countryCode.length + 9;
+    if (digits.startsWith(countryCode) && digits.length >= minInternationalLength) {
+      return /^[1-9]\\d{7,14}$/.test(digits) ? digits : null;
+    }
+    if (countryCode === "1") {
+      if (digits.length === 11 && digits.startsWith("1")) return digits;
+      if (digits.length !== 10 || !/^[2-9]\\d{2}[2-9]\\d{6}$/.test(digits)) return null;
+      return "1" + digits;
+    }
+    // Italy keeps its leading zero in international format.
+    if (countryCode !== "39" && digits.startsWith("0")) digits = digits.slice(1);
+    const normalized = countryCode + digits;
+    return /^[1-9]\\d{7,14}$/.test(normalized) ? normalized : null;
+  }
+
+  // Recognize plausible full international numbers stored without '+'.
+  for (const prefix of RADAR_WHATSAPP_PREFIXES) {
+    const minLength = prefix === "1" ? 11 : prefix.length + 9;
+    if (digits.startsWith(prefix) && digits.length >= minLength && /^[1-9]\\d{7,14}$/.test(digits)) {
+      return digits;
+    }
+  }
+  return null;
+}
+
+export function buildWhatsAppClickToChatUrl(phone: string, message: string, defaultCountry = ""): string | null {
+  const normalized = normalizeWhatsAppPhone(phone, defaultCountry);
   const text = String(message || "").trim();
   // Never create a generic contact-picker link: a WhatsApp handoff must identify its recipient.
   if (!normalized || !text) return null;
