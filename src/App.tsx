@@ -1797,9 +1797,9 @@ const submitDecision = async (prospectId: string, action: string, ownerManualApp
                                 Confirmar envío
                               </button>
                             )}
-                            {canUsePhoneChannel && p.phone && toSmsUrl(p.phone, emailMessageBody) && (
+                            {canUsePhoneChannel && p.phone && toSmsUrl(p.phone, emailMessageBody, getProspectPhoneCountry(p)) && (
                               <a
-                                href={toSmsUrl(p.phone, emailMessageBody)!}
+                                href={toSmsUrl(p.phone, emailMessageBody, getProspectPhoneCountry(p))!}
                                 className="px-2.5 py-1 rounded-lg bg-sky-950/50 border border-sky-800/40 text-sky-300 hover:bg-sky-900/60 flex items-center gap-1 font-bold"
                                 onClick={(e) => {
                                   e.stopPropagation();
@@ -1811,9 +1811,9 @@ const submitDecision = async (prospectId: string, action: string, ownerManualApp
                                 SMS
                               </a>
                             )}
-                            {canUsePhoneChannel && p.phone && toTelUrl(p.phone) && (
+                            {canUsePhoneChannel && p.phone && toTelUrl(p.phone, getProspectPhoneCountry(p)) && (
                               <a
-                                href={toTelUrl(p.phone)!}
+                                href={toTelUrl(p.phone, getProspectPhoneCountry(p))!}
                                 className="px-2.5 py-1 rounded-lg bg-indigo-950/50 border border-indigo-800/40 text-indigo-300 hover:bg-indigo-900/60 flex items-center gap-1 font-bold"
                                 onClick={(e) => {
                                   e.stopPropagation();
@@ -1960,9 +1960,9 @@ const submitDecision = async (prospectId: string, action: string, ownerManualApp
                                             WhatsApp · {option.label}
                                           </a>
                                         ))}
-                                        {p.phone && toSmsUrl(p.phone, attackKits[p.id].sms || '') && (
+                                        {p.phone && toSmsUrl(p.phone, attackKits[p.id].sms || '', getProspectPhoneCountry(p)) && (
                                           <a
-                                            href={toSmsUrl(p.phone, attackKits[p.id].sms || '')!}
+                                            href={toSmsUrl(p.phone, attackKits[p.id].sms || '', getProspectPhoneCountry(p))!}
                                             className="inline-block ml-2 px-2 py-1 rounded bg-sky-950/50 border border-sky-800 text-sky-300 font-bold"
                                           >
                                             Abrir SMS con texto del kit
