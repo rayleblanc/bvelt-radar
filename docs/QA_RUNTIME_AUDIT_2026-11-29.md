@@ -85,3 +85,20 @@ The dedicated ingest endpoint and exact application-level acknowledgement exist 
 - This supersedes the older 11:43 UTC deployment note in `AGENTS.md`; the older `b1c4faa8` version is historical, not active.
 - Bvelt Worker `bvelt`: deployment `7d1b504b-9606-41d1-b59d-dcc937799084`, version `8cb5b49d-1002-4d06-8673-c10151df97bd`, 100% traffic, created 15:49:49 UTC.
 - Deployment metadata confirms active version/traffic, not exact Git SHA provenance. Do not infer exact-SHA build association from the version IDs alone.
+
+
+## 10. Founder manual-send cooldown policy mismatch — P1
+
+### RADAR-QA-009 — explicit Founder approval bypasses recipient cooldown/touch caps
+**Evidence:**
+- `src/App.tsx` classifies Founder prospects as `READY` when `manual_email_available` is true before evaluating generic `hold`/cooldown status. The comment explicitly says previous touch, policy hold and cooldown do not hide a usable email.
+- `getFounderManualEmailEligibility()` in `src/worker.ts` explicitly documents and implements bypass of soft two-touch and `cooldown_until` limits. It counts previous touches only to generate the next idempotency key.
+- `getManualSendPreflightError()` does not check `cooldown_until`; `handleDecision()` relies on the Founder manual eligibility helper, suppression lookup and idempotency key for the current touch.
+- `verifyTrustStackGate()` currently reports `LOCAL_SAFETY_OK: Trust-Stack disabled; bounce/email checks only`; it is not an independent cooldown guard.
+- `src/test_radar.ts` explicitly asserts that a Founder manual action bypasses soft two-touch and cooldown limits.
+- This conflicts with the canonical `AGENTS.md` rule: Founder manual may bypass only automated daily quota; it must not bypass cooldown, idempotency, reputation circuit breaker, suppression or per-tenant limits.
+- Production D1 contains active future `cooldown_until` values on Founder rows (read-only aggregate). Some rows also have suppression entries; the exact set that would be unsuppressed at dispatch time was not established, so no claim is made that a specific live contact can currently be resent.
+
+**Risk:** an owner-confirmed repeat send can be allowed despite a stored cooldown if the composite suppression record is missing/expired/mismatched. The UI may also present a cooldown-held record as ready because the manual-email branch precedes the generic hold/cooldown branch.
+
+**Required correction after diagnostic round:** restore the canonical recipient cooldown/touch-cap guard to Founder manual dispatch; if a deliberate one-off override is retained, it needs a separate explicit policy decision, bounded override, audit event and test, not a blanket bypass. Keep the approved exception to automated daily campaign quota separate from recipient safety limits. Do not send any real messages during QA.
