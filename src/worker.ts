@@ -751,6 +751,9 @@ export default {
 
       // 1. Enhanced Health Check (public)
       if (path === "/health" && method === "GET") {
+        if (!isAuthorized(request, env, serviceKey, validSessionHash)) {
+          return Response.json({ error: "unauthorized" }, { status: 401, headers: corsHeaders });
+        }
         const tenantId = url.searchParams.get("tenant_id") || "founder";
         return await handleHealth(env, corsHeaders, tenantId);
       }
@@ -1087,6 +1090,7 @@ export default {
         [
           "/run",
           "/health",
+          "/events",
           "/stats",
           "/decision",
           "/suppression",
@@ -1153,17 +1157,15 @@ export default {
       // Enforce authorization for remaining admin endpoints (/stats, /decision, /suppression, /api/telegram-test)
       // Webhooks de correo (Resend/Brevo) no pueden enviar "Authorization: Bearer": se validan con un token secreto en la URL.
       // Opcional (tiempo real): registra el webhook como https://TU-WORKER/webhook/resend?token=<TELEGRAM_WEBHOOK_SECRET>. Sin esto, el cron consulta a Resend igualmente.
-      const isWebhookPath = method === "POST" && ["/api/events", "/events", "/api/reply", "/webhook/events", "/webhook/resend", "/webhook/brevo"].includes(path);
-      const webhookSecret = (((env as any).WEBHOOK_SECRET || env.TELEGRAM_WEBHOOK_SECRET || "") as string).trim() || undefined;
+      // Only Resend's signed provider callback is accepted. Legacy generic event aliases
+      // are intentionally disabled because they can mutate prospect state without tenant identity.
+      const isWebhookPath = method === "POST" && path === "/webhook/resend";
       const resendSigningSecret = String((env as any).RESEND_WEBHOOK_SIGNING_SECRET || "").trim();
-      const resendSignatureOk = isWebhookPath && path === "/webhook/resend" && !!resendSigningSecret
+      const resendSignatureOk = isWebhookPath && !!resendSigningSecret
         ? await verifySvixWebhookSignature(await request.clone().text(), request.headers, resendSigningSecret)
         : false;
-      // Once the dedicated Svix secret is configured, Resend must use its signed raw-body contract.
-      // Until then, retain the existing token path so configuration can be staged without outage.
-      const webhookOk = isWebhookPath && (path === "/webhook/resend" && resendSigningSecret
-        ? resendSignatureOk
-        : !!webhookSecret && url.searchParams.get("token") === webhookSecret);
+      // Fail closed: there is no query-token or shared-secret fallback for provider events.
+      const webhookOk = isWebhookPath && !!resendSigningSecret && resendSignatureOk;
       const isResearchCallbackPath = path.startsWith("/api/research/") || path.startsWith("/research/");
       // These routes authenticate again with resolveTenantAuthContext and enforce
       // exact tenant ownership before reading or mutating tenant data. They must
@@ -1944,7 +1946,7 @@ export default {
       }
 
       // 13. Events & Reply Webhook Endpoint (/api/events, /events, /api/reply, /webhook/events, /webhook/resend, /webhook/brevo)
-      if ((path === "/api/events" || path === "/events" || path === "/api/reply" || path === "/webhook/events" || path === "/webhook/resend" || path === "/webhook/brevo") && method === "POST") {
+      if (path === "/webhook/resend" && method === "POST") {
         let rawBody: any = {};
         try {
           const rawText = path === "/webhook/resend" ? await request.text() : "";
