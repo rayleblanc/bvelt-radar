@@ -92,6 +92,11 @@ tests.push({
     const ukCorporate = { email: "sales@ukcorporate.co.uk", country: "GB", recipient_type: "corporate" };
     assert(getManualSendPreflightError(documentedCanada) === null, "Documented Canadian basis and source can pass the policy gate");
     assert(getManualSendPreflightError(ukCorporate) === null, "Confirmed UK corporate subscriber can pass the policy gate");
+    assert(resolveProspectContactability(canada).manual_email_available === false, "Canada manual email is not advertised as available without a lawful basis");
+    assert(resolveProspectContactability(unknown).manual_email_available === false, "Unknown jurisdiction is not advertised as manually sendable");
+    assert(resolveProspectContactability(ukUnknownSubscriber).manual_email_available === false, "Unclassified UK subscriber is not advertised as manually sendable");
+    assert(resolveProspectContactability(documentedCanada).manual_email_available === true, "Documented Canadian lawful basis restores manual email availability");
+    assert(resolveProspectContactability(ukCorporate).manual_email_available === true, "Confirmed UK corporate subscriber remains manually available");
     assert(getManualSendPreflightError({ email: "not-an-email", city: "Austin, TX" }) === "valid_email_required", "Malformed email remains blocked");
     assert(getManualSendPreflightError({ email: "owner@northstarplumbing.com", status: "unsubscribed" }) === "recipient_suppressed", "Unsubscribed recipients remain blocked");
     assert(getManualSendPreflightError({ email: "owner@northstarplumbing.com", status: "replied" }) === "recipient_suppressed", "A replied prospect is not available for cold manual outreach");
