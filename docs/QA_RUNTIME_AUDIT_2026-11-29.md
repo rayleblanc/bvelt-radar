@@ -374,3 +374,11 @@ The earlier audit statements that `getManualSendPreflightError()` omits jurisdic
 - Regression tests cover these conditions and passed in exact-SHA build `2a23f31b-4896-415f-b8e4-982af7d9cc62` (custom suite all passed; Node 59/59).
 - Deployed Radar version #361 has `FOUNDER_AUTO_OUTREACH=false`. No email was sent during this verification.
 A stale inline comment near `getFounderManualEmailEligibility()` still claims manual bypasses jurisdiction review; it is documentation-in-code only and should be corrected in a future isolated cleanup. Do not weaken the working preflight.
+
+
+## 33. Superseding active-version runtime check — 2026-11-29 19:20 UTC
+- Cloudflare read-back: Radar deployment `b1fe6c4c-f3d9-4465-af06-b76c250ee352`, version #361 `074e298d-7f88-48ee-84a4-a18be3d1030e`, 100% traffic.
+- Cloudflare Observability query over the previous 24 hours, filtered to this exact version, returned no warning/error events and no HTTP 5xx events. This supersedes the older-version warning sample above for current production status; it does not erase historical provider degradation.
+- The visible Abstract API 401, BizData timeouts, London/Melbourne zero-discovery and skip-markSearched events belong to earlier version(s), not active #361. The zero-cache guard explicitly preserved market retry eligibility on infrastructure/ambiguous empty results.
+- Exact-SHA code gate for `50db7091bede05952c5e3e306ec439d3796405bd` passed: custom Radar suite all passed, Node 59/59, TypeScript/Vite passed; version #361 is active. Deployment metadata alone does not expose Git SHA.
+- Founder automation remains disabled and all manual Founder safety gates remain in force. No production writes, outreach, email, Telegram, WhatsApp, queue dispatch or D1 mutations were performed.
