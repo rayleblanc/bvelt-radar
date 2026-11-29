@@ -211,3 +211,25 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - HTTP 409 from `/decision` can be an intentional guard (owner confirmation, preflight, idempotency); classify reason codes before treating as defect.
 - Two `/prospects` 503 `exceededCpu` events on 2026-11-24 are historical. Recheck CPU and query plan after any code changes; do not migrate scores inside a latency-sensitive GET without bounded work.
 - Do not mark Tenant E2E complete until a QA profile is authenticated, the bootstrap contract is acknowledged, search runs in isolated QA, BEM ingest acknowledges the exact count, and read-back proves tenant scope.
+
+
+## 15. QA runtime corrections — 2026-11-29 16:40 UTC
+- Latest Cloudflare metadata: Radar Worker deployment `ba2f0bd8-49d2-48b4-912c-96447f4d5de9`, version `d7ea6cd9-0f7f-4779-926f-b6c38b5b156c`, 100% traffic, created 15:06:59 UTC. This supersedes the older 11:43 UTC deployment/version note above. Deployment metadata does not prove exact Git SHA provenance.
+- QA runtime evidence is in `docs/QA_RUNTIME_AUDIT_2026-11-29.md`; it is read-only and must be reviewed before further runtime tests.
+
+### Founder workbench counts — use canonical queue metrics
+- Current read-only Worker-equivalent aggregation: 949 Founder records, `pending_email=0`, `whatsapp_drafts=31`, `contacted=74`, `replied=1`.
+- 31 `whatsapp_manual_ready` rows are draft/manual handoff only, not sent/delivered. 5 `manual_review_ready` rows require human review.
+- The 41 rows with `decision_state='actionable'` are not 41 fresh prospects: 12 sent, 10 delivered, 9 hold, 5 queued, 3 bounced, 1 discarded and 1 notified. Use workbench status/cooldown/suppression filters, not decision_state alone, to report fresh outreach availability.
+- No production outreach was sent during this audit.
+
+### Sender-governor evidence correction
+- Resend 14-day account metrics: 58 sent, 39 delivered, 19 bounced, 20 delayed, 0 complaints; 32.76% bounce rate. Last 7 days: 14 sent, 14 delivered, 0 bounced/delayed. Preserve bounce suppressions and keep the conservative cap.
+- Radar D1 14-day email dispatch ledger: 52 unique provider messages (33 delivered, 16 bounced, 3 delayed); it differs from Resend account metrics by 6 messages and event-state distribution. Reconcile provider IDs/events before treating D1 as account-wide.
+- `checkSenderGovernor()` currently includes `delayed` in its rolling bounce numerator although the state machine treats `delivery_delayed` as transient. Track delayed separately; do not label it a hard bounce.
+- Stored `sender_governor_state.last_reset_day` was 2026-11-19 and its `sends_today` value is stale. Do not present the persisted row as a current account-wide daily count.
+
+### P1 policy mismatch — Founder manual email cooldown
+- `getFounderManualEmailEligibility()` and `src/test_radar.ts` explicitly allow manual Founder sends to bypass soft two-touch and `cooldown_until` limits. This conflicts with the canonical policy in this file: Founder manual may bypass only automated daily quota, never recipient cooldown, idempotency, suppression or reputation controls.
+- Do not use repeated manual Founder email sends as a workaround. Restore the cooldown/touch-cap guard during the post-diagnostic fix round; keep owner confirmation and automated daily quota as separate controls.
+- The current Resend 14-day rate is still elevated despite a clean 7-day sample. No bulk email, no automatic outreach, and no cap increase.
