@@ -117,7 +117,7 @@ The dedicated ingest endpoint and exact application-level acknowledgement exist 
 ### Sender domain and webhook
 - Resend domain `bvelt.app`: verified; sending and receiving enabled; DKIM, SPF and MX records report verified. No DNS values or secrets were copied into this report.
 - One enabled webhook targets the Radar Worker and subscribes to `email.received`, `email.delivered`, `email.complained`, `email.bounced`, `email.delivery_delayed`, `email.failed`, and `email.suppressed`.
-- Resend lists 85 webhook events: 62 `email.delivered`, 21 `email.bounced`, 2 `email.received`; all 85 show webhook delivery status `success`. No `email.delivery_delayed` event appears in that returned event set despite 20 delayed messages in account metrics. The handler does recognize `email.delivery_delayed`; reconcile whether those provider events were emitted/retained and whether D1 has the complete state.
+- Resend lists 85 webhook events: 62 `email.delivered`, 21 `email.bounced`, 2 `email.received`; all 85 show webhook delivery status `success`. The list reports top-level event types only; Resend bounce payloads carry a subtype, and the Radar handler maps transient `email.bounced` subtypes to `delivery_delayed`. One sampled bounce was permanent; all bounce subtypes were not aggregated in this audit. Reconcile per-message subtype and D1 state before treating the 20 delayed metric as missing webhook events.
 
 ### Provider-level metrics
 - Last 14 days (Nov 15–29 UTC): 58 sent, 39 delivered, 19 bounced, 20 delivery-delayed, 0 complaints, 0 failed; Resend reports 67.24% delivery rate and 32.76% bounce rate.
