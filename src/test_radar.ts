@@ -77,7 +77,7 @@ tests.push({
     assert(resolveFounderEmailPolicy(ukUnknownSubscriber).status === "OWNER_REVIEW", "UK subscriber classification remains available to automation");
     assert(getManualSendPreflightError(us) === null, "US manual email may proceed to suppression and sender checks");
     assert(getManualSendPreflightError(canada) === "email_policy_consent_required", "Canada manual email is blocked until lawful basis evidence is recorded");
-    assert(getManualSendPreflightError(unknown) === "email_policy_policy_unknown", "Unknown jurisdiction fails closed");
+    assert(getManualSendPreflightError(unknown) === "email_policy_unknown", "Unknown jurisdiction fails closed");
     assert(getManualSendPreflightError(ukUnknownSubscriber) === "email_policy_owner_review", "UK sole-trader/unknown subscriber classification requires owner review");
 
     const documentedCanada = {
