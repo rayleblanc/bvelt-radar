@@ -1715,6 +1715,7 @@ tests.push({
     const forward = normalizeGeneratedMessage({ subject: "FWD: Check this", body: "Hello there" }, "email");
     const repeated = normalizeGeneratedMessage({ subject: "Re: Fwd: urgent update", body: "Hello there" }, "email");
     const regular = normalizeGeneratedMessage({ subject: "Regarding estimate for plumbing", body: "Hello there" }, "email");
+    const whatsapp = normalizeGeneratedMessage({ subject: "Re: ignored", body: "  Hi there  " }, "whatsapp");
 
     assert(reply?.subject === "quick question", "Re: prefix must be removed without rejecting the draft");
     assert(forward?.subject === "Check this", "Fwd: prefix must be removed case-insensitively");
@@ -1724,6 +1725,8 @@ tests.push({
       "A subject that becomes empty after normalization must be rejected");
     assert(normalizeGeneratedMessage({ subject: "Re: quick question", body: "  " }, "email") === null,
       "An empty body must still be rejected");
+    assert(whatsapp?.subject === "" && whatsapp.body === "Hi there",
+      "WhatsApp drafts must keep an empty subject and trim the body");
   }
 });
 
