@@ -85,7 +85,14 @@ curl -F "url=https://bvelt-radar.TU_SUBDOMINIO.workers.dev/telegram-webhook" \
 
 ### 5. Verificar y desplegar el Worker
 
-El gate obligatorio es `npm run verify:release`: audit de dependencias, TypeScript, suite `test:radar` y build. `wrangler.toml` ejecuta ese comando como pre-build de Wrangler, por lo que `npm run deploy` no debe publicar si falla la verificación.
+Cloudflare Workers Builds ya tiene configurado el gate de producción:
+
+- **Build command:** `npm run verify:release` (audit, TypeScript, `test:radar` y build).
+- **Deploy command:** `npx wrangler deploy`.
+
+Wrangler ejecuta además `npm run build` desde `wrangler.toml` para generar los assets. Se mantiene separado para no repetir el gate completo ni consumir minutos de build innecesariamente.
+
+Para un despliegue manual, ejecuta el gate antes de publicar:
 
 ```bash
 npm run verify:release
