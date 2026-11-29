@@ -2235,7 +2235,7 @@ tests.push({
           }
         };
         globalThis.fetch = (async (url: any) => {
-          assert.equal(String(url), "https://bvelt.app/api/radar/tenant-observations", "Tenant acknowledgements must come from the dedicated Tenant endpoint");
+          assert(String(url) === "https://bvelt.app/api/radar/tenant-observations", "Tenant acknowledgements must come from the dedicated Tenant endpoint");
           return testCase.response();
         }) as any;
         const result = await sendTenantObservationsToBvelt(env, "bvelt_tenant_ack");
