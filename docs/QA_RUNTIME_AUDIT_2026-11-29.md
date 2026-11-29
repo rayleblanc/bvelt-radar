@@ -237,3 +237,32 @@ Read-only aggregate of the 31 `whatsapp_manual_ready` Founder rows:
 - Radar deployment `0aa86a4e-4ba9-4a8f-8027-43c110326caa`, version `c16b168b-34e7-4985-b787-48a47115d729`, 100% traffic, created 16:50:16 UTC.
 - This supersedes the 16:44 version `442a6156` as the active deployment. Metadata source remains Wrangler and does not expose a Git SHA.
 - Bvelt remains on deployment `7d1b504b-9606-41d1-b59d-dcc937799084`, version `8cb5b49d-1002-4d06-8673-c10151df97bd`, 100% traffic, created 15:49:49 UTC.
+
+
+## 20. Recheck sender policy and dispatch ledger — 2026-11-29
+
+### Current read-only metrics
+- Resend account metrics (14d): 58 sent, 39 delivered, 19 bounced, 20 delivery-delayed, 0 complaints; last 7d: 14 sent / 14 delivered / 0 bounced or delayed.
+- Radar D1 dispatch ledger (14d): 52 unique provider message IDs; 33 delivered, 16 bounced, 3 delayed. Last 7d: 19 delivered, 1 bounced. Reconcile by provider message ID and event subtype; aggregate event counters and final D1 dispatch status are not the same unit.
+- Founder dispatch touch distribution: 122 prospects with one provider message, 5 with two, 1 with three and 2 with 5+ (maximum six).
+- After deduplicating by prospect/message ID, 8 Founder prospects have a repeat message within 25 days; 17 repeat messages with observed intervals from 0.6 to 23.9 days. This is an aggregate risk signal, not proof of which code path caused each repeat.
+
+### RADAR-QA-014 — manual Founder email bypasses recipient cooldown and touch caps
+**Severity:** P1 reputation/compliance.
+- Active `handleDecision()` calls `getFounderManualEmailEligibility()` for manual Founder dispatch.
+- That helper explicitly returns allowed after checking only terminal state, reply content and in-flight idempotency; it does not enforce `cooldown_until` or a soft touch cap. The source comment says manual Founder sends bypass soft scoring, touch caps and cooldowns.
+- `src/test_radar.ts` contains a test that expects a Founder manual send with 4–5 previous touches and a future cooldown to be allowed. This test encodes the policy mismatch.
+- Manual owner confirmation, suppression, idempotency, Trust-Stack, global pause/circuit breaker and sender postal address still apply, but they do not replace recipient-level cooldown.
+**Required correction:** owner approval may bypass automated campaign eligibility/daily mission quota only; it must not bypass recipient cooldown, touch cap, hard suppression, reply stop or idempotency. Add regression tests that assert a future `cooldown_until` and exhausted touch cap block manual Founder email.
+
+### RADAR-QA-015 — governor numerator conflates transient delay with hard bounce
+**Severity:** P2 metrics accuracy.
+- `checkSenderGovernor()` currently computes its rolling `bounces` count using both `bounced` and `delayed` statuses.
+- The webhook event state machine distinguishes transient delivery delay from hard bounce. Separate these categories and compute risk from unique provider message IDs and terminal outcomes.
+- Do not run `checkSenderGovernor()` as an audit shortcut; it may update/reset the persisted state. Keep the current conservative cap until the event ledger is reconciled.
+
+### Deployment recheck
+- Bvelt active: deployment `7d1b504b-9606-41d1-b59d-dcc937799084`, version `8cb5b49d-1002-4d06-8673-c10151df97bd`, 100% traffic, 2026-11-29 15:49:49 UTC.
+- Radar active: deployment `0aa86a4e-4ba9-4a8f-8027-43c110326caa`, version `c16b168b-34e7-4985-b787-48a47115d729`, 100% traffic, 2026-11-29 16:50:16 UTC.
+- Wrangler deployment metadata still does not prove exact Git SHA. No deployment was triggered by this audit.
+- Cross-project details: [Bvelt QA Evidence Log](https://github.com/rayleblanc/LocalFlowPro/blob/main/docs/QA_EVIDENCE_LOG_2026-11-29.md).
