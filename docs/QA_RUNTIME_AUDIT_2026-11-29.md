@@ -202,3 +202,15 @@ Read-only D1 query matching the Worker workbench aggregation:
 - No Firebase ID-token or service-key guard is applied at the route.
 **Risk:** a caller can enumerate a known tenant ID and read operational counts, and public callers can inspect global pipeline health/error details.
 **Fix:** make the public health route return only generic liveness/version; expose tenant and operational diagnostics only after verified service/tenant authorization. Add tests for no-token, wrong-tenant and service-token cases.
+
+
+## 12. Founder prospect and sender snapshot — re-read only
+
+Consulta D1 de solo lectura; los conteos reflejan registros, no clientes ni autorización de envío.
+- Prospects: 960 Founder (`tenant_id` vacío) y 47 Tenant legacy/scope rows.
+- Founder status: 336 disqualified, 288 identified, 110 scored, 54 hold, 44 delivered, 36 notified, 34 bounced, 21 sent, 14 queued, 9 discarded, 7 held, 4 qualified, 2 blocked y 1 human_review.
+- Founder contacts: 431 con email, 707 con teléfono; 395 emails no están en estados terminales, pero no equivalen a direcciones verificadas ni elegibles. 31 `whatsapp_manual_ready`, 5 `manual_review_ready`.
+- `tenant_config`: 2 filas `contract_version=0`, `verification_state=UNKNOWN`, sin perfil canónico; no son clientes.
+- Sender governor D1 raw snapshot: `daily_limit=2`, `sends_today=2`, `bounces_today=38`, `complaints_today=0`, `last_reset_day=2026-11-19`, `status=active`, reason de 14-day bounce rate 11.1%. El campo `last_reset_day` está atrasado; el código recalcula métricas al consultarse, por lo que este registro D1 bruto no debe interpretarse como estado vivo recalculado. Mantener cap 2 y no bulk.
+- `email_dispatch_logs` históricos: 68 delivered, 36 bounced, 4 delayed, 69 dispatched; últimos 7 días 20 eventos y 19 con status sent/delivered/dispatched. No dividir los agregados all-time para producir una tasa de entregabilidad.
+- No se hizo envío ni se modificó el governor.
