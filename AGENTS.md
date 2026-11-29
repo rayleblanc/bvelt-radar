@@ -240,3 +240,9 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - Recent Resend webhook deliveries returning HTTP success do not prove authenticity; they only prove the endpoint accepted the request.
 - Do not treat Resend webhook-derived delivered/bounced/replied/complained states as trustworthy until the active route verifies the raw body, Svix ID/timestamp/signature and timestamp tolerance before any mutation.
 - Required fix: wire `verifySvixWebhookSignature(rawText, request.headers, env.RESEND_WEBHOOK_SIGNING_SECRET)` before JSON parsing/side effects; reject missing/invalid/stale signatures; add route-level tests for valid, missing, invalid, tampered and stale signatures. Do not send test events to production.
+
+
+## 17. P0 security gate — legacy event aliases are unauthenticated writes
+- Active Worker routes `/api/events`, `/events`, `/api/reply` and `/webhook/events` share a public POST handler with no Firebase auth or provider signature validation.
+- The generic `handleProspectEvent` path can resolve a prospect by raw ID/email without tenant scoping. Do not expose this as a public write API.
+- Remove unused aliases or require verified Firebase identity plus tenant ownership; provider webhooks must verify signatures and bind to provider dispatch receipts. Add negative cross-tenant route tests before release.
