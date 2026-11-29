@@ -110,3 +110,30 @@ The dedicated ingest endpoint and exact application-level acknowledgement exist 
 - `POST /api/radar-bootstrap` 401 responses are recorded in Bvelt telemetry, not Radar. The endpoint's Firebase auth gate is the next integration diagnostic; no valid Tenant E2E is established.
 - Worker `bvelt-radar` currently has 100% traffic on `d7ea6cd9-0f7f-4779-926f-b6c38b5b156c`; this metadata does not prove the deployed artifact's exact Git SHA.
 - Both repositories have zero open PRs at the time of the QA inventory. No workflows or production mutations were initiated.
+
+
+## 11. Resend deliverability and webhook audit — read-only, 2026-11-29
+
+### Sender domain and webhook
+- Resend domain `bvelt.app`: verified; sending and receiving enabled; DKIM, SPF and MX records report verified. No DNS values or secrets were copied into this report.
+- One enabled webhook targets the Radar Worker and subscribes to `email.received`, `email.delivered`, `email.complained`, `email.bounced`, `email.delivery_delayed`, `email.failed`, and `email.suppressed`.
+- Resend lists 85 webhook events: 62 `email.delivered`, 21 `email.bounced`, 2 `email.received`; all 85 show webhook delivery status `success`. No `email.delivery_delayed` event appears in that returned event set despite 20 delayed messages in account metrics. The handler does recognize `email.delivery_delayed`; reconcile whether those provider events were emitted/retained and whether D1 has the complete state.
+
+### Provider-level metrics
+- Last 14 days (Nov 15–29 UTC): 58 sent, 39 delivered, 19 bounced, 20 delivery-delayed, 0 complaints, 0 failed; Resend reports 67.24% delivery rate and 32.76% bounce rate.
+- Spike is concentrated on Nov 19–20: Nov 19 had 33 sent / 18 delivered / 15 bounced / 8 delayed; Nov 20 had 3 sent / 0 delivered / 3 bounced / 12 delayed.
+- Last 7 days (Nov 23–29 UTC): 14 sent, 14 delivered, 0 bounced, 0 delayed, 0 complaints, 0 failed. This is encouraging but remains a small sample; “delivered” is not proof of inbox placement.
+- Resend suppression list: 39 entries, all origin `bounce`. Do not remove these suppressions to retry.
+- Account usage: 4/100 daily emails and 92/3000 monthly emails; one verified domain. No emails were sent during this audit.
+
+### RADAR-QA-010 — D1 governor telemetry and provider metrics need reconciliation
+**Severidad provisional:** P2 — sender-governor observability.
+- Resend account metrics for the last 14 days: 58 sent / 19 bounced / 20 delayed.
+- Radar `email_dispatch_logs` D1 snapshot for the last 14 days: 52 unique provider messages — 33 delivered, 16 bounced, 3 delayed; 4 message IDs were created today.
+- Persisted `sender_governor_state` currently has `last_reset_day=2026-11-19`, `daily_limit=2`, `sends_today=2`; that stored row is stale and must not be presented as today's account-wide count. The D1 dispatch ledger shows 4 messages today.
+- `checkSenderGovernor()` calculates its rolling risk ratio from D1 and currently counts `delayed` together with `bounced` in the numerator, even though the event state machine explicitly treats `delivery_delayed` as transient and not a hard bounce. This is conservative but mislabels/inflates the hard-bounce rate.
+- Resend and D1 totals differ by 6 provider messages and have different delivered/bounced/delayed splits. Possible causes include sends outside Radar or event reconciliation gaps; this audit did not attribute the difference to a specific sender.
+**Required correction:** keep hard bounces, transient delays, complaints and provider failures as separate metrics; reconcile webhook events by provider message ID; show the computed rolling governor state and timestamp, not a stale row. Preserve the current conservative cap until the provider/D1 discrepancy is understood.
+
+### Sending policy
+- The 14-day bounce rate is still high even though the latest seven-day sample is clean. Keep automated outreach conservative, preserve all bounce suppressions, do not raise the cap, and do not run bulk sends. Manual Founder sends must still obey recipient suppression/cooldown policy documented in RADAR-QA-009.
