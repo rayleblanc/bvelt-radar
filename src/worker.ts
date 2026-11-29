@@ -134,7 +134,7 @@ export function normalizeGeneratedMessage(
   // AI drafts must never imply an existing email thread. Normalize common
   // reply/forward prefixes instead of failing an otherwise usable draft.
   const subject = channel === "email"
-    ? rawSubject.replace(/^(?:(?:re|fwd):\\s*)+/i, "").trim()
+    ? rawSubject.replace(/^(?:(?:re|fwd):\s*)+/i, "").trim()
     : "";
   if (channel === "email" && !subject) return null;
   return { subject, body };
