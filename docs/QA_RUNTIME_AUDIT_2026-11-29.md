@@ -266,3 +266,12 @@ Read-only aggregate of the 31 `whatsapp_manual_ready` Founder rows:
 - Radar active: deployment `0aa86a4e-4ba9-4a8f-8027-43c110326caa`, version `c16b168b-34e7-4985-b787-48a47115d729`, 100% traffic, 2026-11-29 16:50:16 UTC.
 - Wrangler deployment metadata still does not prove exact Git SHA. No deployment was triggered by this audit.
 - Cross-project details: [Bvelt QA Evidence Log](https://github.com/rayleblanc/LocalFlowPro/blob/main/docs/QA_EVIDENCE_LOG_2026-11-29.md).
+
+
+## 21. WhatsApp manual-ready does not mean recipient opt-in — 2026-11-29
+Read-only aggregate of 31 Founder `whatsapp_manual_ready` records:
+- 31/31 phone values pass basic international format checks; 31 distinct normalized numbers.
+- Only 1/31 has `manual_contact.verification='confirmed_by_founder'`.
+- 0/31 have explicit `manual_contact.opt_in.status='confirmed'` and 0/31 have a verifiable opt-in evidence reference.
+- The active `recordManualWhatsAppSent` handler requires confirmed account plus explicit opt-in timestamp/source/evidence reference before recording a send.
+**Decision:** do not describe these as 31 WhatsApp-authorized leads. They are phone-formatted manual drafts requiring number verification and recipient consent. No WhatsApp links were opened and no messages were sent.
