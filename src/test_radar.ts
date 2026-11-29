@@ -92,9 +92,16 @@ tests.push({
     assert(normalizeWhatsAppPhone("1 (415) 555-2671", "US") === "14155552671", "US national number stored with leading country code must normalize");
     assert(normalizeWhatsAppPhone("+44 20 7946 0958", "GB") === "442079460958", "Explicit UK international number must remain intact");
     assert(normalizeWhatsAppPhone("020 7946 0958", "GB") === "442079460958", "UK national number must normalize with country metadata");
+    assert(normalizeWhatsAppPhone("07123 456789", "United Kingdom") === "447123456789", "UK national number must accept full country names");
+    assert(normalizeWhatsAppPhone("447123456789") === "447123456789", "Country-prefixed number without plus must remain international");
+    assert(normalizeWhatsAppPhone("447123456789", "US") === "447123456789", "An explicit UK prefix must survive a different business default country");
+    assert(normalizeWhatsAppPhone("4155552671", "United States") === "14155552671", "US local number must accept full country names");
+    assert(normalizeWhatsAppPhone("4155552671", "Estados Unidos") === "14155552671", "US local number must accept Spanish country names");
+    assert(normalizeWhatsAppPhone("612345678", "España") === "34612345678", "Spain local number must accept accented country names");
     assert(normalizeWhatsAppPhone("not-a-phone") === null, "Malformed phone must remain unavailable");
     assert(normalizeWhatsAppPhone("4155552671") === null, "National numbers without country evidence must not be assigned a guessed calling code");
     assert(toWhatsAppUrl("4155552671", "", "US") === "https://wa.me/14155552671", "US national number must produce a direct wa.me URL");
+    assert(buildWhatsAppClickToChatUrl("4155552671", "Hello", "US") === "https://wa.me/14155552671?text=Hello", "Country-aware click-to-chat helper must support national numbers");
   }
 });
 
