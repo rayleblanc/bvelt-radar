@@ -315,3 +315,10 @@ Read-only telemetry query confirms five historical CPU-exhaustion responses in t
 - No production requests, queue work, D1 writes or deployments were generated for this check.
 
 **Next diagnostic before fixes:** profile the read path with a representative synthetic D1 fixture; inspect query plan and rows scanned; benchmark route with migration enabled/disabled; add an index matching the filter/order if it improves the measured plan; ensure migration is bounded and not performed synchronously for every listing request. Keep endpoint response and pagination contract stable.
+
+
+## 25. Founder manual cadence correction — current source vs production gate
+- Re-read current src/worker.ts, src/App.tsx and src/test_radar.ts. The earlier QA finding that current code bypasses cooldown/touch caps is stale: commit 5869118b1f5fd3cf9964bd8982e1b0923efa38fa restores server-side cadence enforcement and aligns UI readiness with API rules.
+- Current tests assert the two-touch cap, future cooldown, five-day minimum interval, pending dispatch and reply state all block manual Founder email.
+- The historical AGENTS section 17 claimed the opposite and is superseded by new AGENTS section 24. Manual jurisdiction attestation remains a separate auditability gap; this change does not itself resolve it.
+- Cloudflare Workers Build 0e41418b-6754-42ca-8295-f64deb4c7b98 for exact commit 5869118b1f5fd3cf9964bd8982e1b0923efa38fa was queued at 17:19:23 UTC when checked. Current active Radar deployment at the prior read-back was still version dce3400b-2560-40e7-99fe-34bb6a3060a1 (16:58:18 UTC); exact-SHA build/deploy is pending.
