@@ -195,3 +195,10 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - Tenant D1 rows currently include legacy/test tenant configs at `contract_version=0` and `verification_state='UNKNOWN'`; do not treat them as a paying customer or as a verified canonical Bvelt tenant. Tenant outreach remains blocked until a real Bvelt profile syncs and passes the contract/verification gate.
 
 - Queue read-only snapshot (2026-11-29): 4,208 `queue_jobs` completed, 4 completed_source_degraded, 1,158 legacy completed_zero_prospects, 1 failed; no queued/running queue_jobs rows. Sidecar history: 20 completed, 9 failed, latest failure 2026-11-18; no pending sidecar dispatches. Do not confuse historical sidecar failures with current queue backlog.
+
+
+## Deliverability audit — Resend account metrics, 2026-11-29
+- Resend domain `bvelt.app` is verified, sending enabled; SPF and DKIM records are verified.
+- Resend account metrics for 2026-11-15 through 2026-11-29: 58 sent, 39 delivered, 19 bounced (16 permanent, 3 transient), 20 delayed; account-level bounce rate 32.76%. The most recent four reviewed sends on 2026-11-29 were delivered; older batches on 2026-11-19 and 2026-11-22 include permanent bounces.
+- Radar governor snapshot separately reports a 14-day bounce rate of 11.1% and daily email cap 2. These metrics are not reconciled and must not be treated as interchangeable. Keep the 2/day cap; do not raise it or bulk-send until provider events, governor window and recipient hygiene are reconciled.
+- Continue owner-approved manual WhatsApp handoffs as a separate channel; never interpret wa.me links as account verification or delivery confirmation.
