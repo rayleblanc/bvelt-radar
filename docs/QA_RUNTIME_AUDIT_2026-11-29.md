@@ -191,3 +191,14 @@ Read-only D1 query matching the Worker workbench aggregation:
 - The repository has a legacy `server.ts` handler for generic event paths, but the active `worker.ts` route remains exposed. No production mutation was attempted.
 
 **Required fix:** remove/deprecate unused generic event aliases or require Firebase auth and verify owner/tenant before resolving prospect IDs; provider-specific webhook routes must verify their own signature and bind events to dispatch receipts. Never let a public body choose a prospect ID and write across tenants. Add negative route tests for missing auth, wrong tenant, forged provider events and valid owner-scoped events.
+
+
+## 15. P2 — public health endpoint exposes tenant and operational diagnostics
+
+### RADAR-QA-013 — `GET /health?tenant_id=...` has no authentication
+**Evidence:**
+- Active Worker routes `GET /health` directly to `handleHealth(env, corsHeaders, tenantId)` with `tenant_id` taken from the query string or defaulting to Founder.
+- The response includes prospect totals/by-status for the supplied tenant ID, unique-today counts, queue pending/completed/degraded/failed counts, latest provider error/diagnostics, Telegram configured/last-success state, suppression count, circuit-breaker state/reason and sidecar counts.
+- No Firebase ID-token or service-key guard is applied at the route.
+**Risk:** a caller can enumerate a known tenant ID and read operational counts, and public callers can inspect global pipeline health/error details.
+**Fix:** make the public health route return only generic liveness/version; expose tenant and operational diagnostics only after verified service/tenant authorization. Add tests for no-token, wrong-tenant and service-token cases.
