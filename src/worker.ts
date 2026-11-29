@@ -4454,9 +4454,8 @@ export function getTelegramApprovalFeedback(result: any): { title: string; detai
 }
 
 export function getManualSendPreflightError(prospect: any): string | null {
-  // Founder manual dispatch is a distinct, explicit owner action. Jurisdiction
-  // scoring/review is not a UI kill switch; hard suppression, opt-out, sender
-  // readiness, Trust-Stack, idempotency and provider checks remain server-side.
+  // Manual approval never overrides jurisdiction policy. Founder and Tenant
+  // dispatch must use the same fail-closed country/basis classification.
   const parsed = sanitizeEmail(prospect?.email);
   if (!parsed.valid || !parsed.email) return "valid_email_required";
   const status = String(prospect?.status || "").toLowerCase();
@@ -4468,6 +4467,10 @@ export function getManualSendPreflightError(prospect: any): string | null {
       ["unsubscribed", "complained", "hard_bounce", "do_not_contact", "rejected", "suppressed", "blocked"].includes(outcome) ||
       (!scoreReviewOnly && ["off_icp", "no_go", "do_not_contact", "suppressed", "blocked", "disqualified"].includes(decisionState))) {
     return "recipient_suppressed";
+  }
+  const emailPolicy = resolveFounderEmailPolicy(prospect);
+  if (emailPolicy.status !== "SEND_ALLOWED") {
+    return `email_policy_${emailPolicy.status.toLowerCase()}`;
   }
   return null;
 }
