@@ -338,3 +338,10 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - `FOUNDER_AUTO_OUTREACH=false` and `GEMINI_PAID_TIER_CONFIRMED=false` were verified in the deployed version bindings. Do not enable without separate owner approval.
 - Runtime warnings to investigate later: Abstract API 401, BizData/Geoapify timeouts, unsupported provider categories. Existing infrastructure zero-cache guard correctly avoids marking markets exhausted after infrastructure failures.
 - No D1 data writes, outbound email, outreach, billing, or secret changes were performed in this QA cycle.
+
+
+## 32. Superseding manual Founder email safety recheck — 2026-11-29 19:05 UTC
+- The older sections claiming manual Founder email bypasses recipient cooldown/touch caps or jurisdiction gates are stale and must not be followed. Current `src/worker.ts` `getManualSendPreflightError()` calls `resolveFounderEmailPolicy()` and blocks every state except `SEND_ALLOWED`; current `getFounderManualEmailEligibility()` delegates to `getFounderOutreachEligibility()`, which checks pending idempotency, terminal/replied states, two-touch cap, `cooldown_until`, minimum 5-day interval and 45-day follow-up expiry.
+- `src/test_radar.ts` has explicit regression assertions for Canada `CONSENT_REQUIRED`, unknown `POLICY_UNKNOWN`, UK `OWNER_REVIEW`, documented Canada/UK corporate exceptions, cooldown active, two-touch cap, recent-send cooldown, pending dispatch and replied contacts. These tests passed in the deployed exact-SHA build (custom suite all passed; Node 59/59).
+- No manual Founder email should be sent unless policy is `SEND_ALLOWED` and all additional preflight, suppression, sender, Trust-Stack, idempotency and owner-confirmation gates pass. The deployed binding still has `FOUNDER_AUTO_OUTREACH=false`.
+- One stale inline comment remains near `getFounderManualEmailEligibility()` saying manual can bypass jurisdiction review; this contradicts the actual earlier preflight. Correct that comment in a future code-only cleanup, without changing behavior or tests.
