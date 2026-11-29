@@ -149,3 +149,15 @@ Read-only D1 query matching the Worker workbench aggregation:
 - 5 records have `outcome='manual_review_ready'` in the current Founder snapshot. They require human review and must not be treated as automatic send candidates.
 
 **Commercial implication:** the immediate Founder pipeline has 31 manual WhatsApp drafts but zero canonical pending-email candidates. Replenish/research fresh, high-quality prospects and inspect the 31 drafts for fit before any manual outreach. Do not send them during QA.
+
+
+## 11. Founder manual email — policy mismatch confirmed
+
+### RADAR-OUTREACH-QA-001 — manual email bypasses recipient cooldown/touch cap
+**Severidad:** P1 — riesgo de repetición/no-spam policy.
+- `getFounderManualEmailEligibility()` permite un envío manual Founder aunque el prospect ya tenga varios contactos y `cooldown_until` futuro; solo bloquea estados terminales/reply, suppression (comprobada después), y dispatch pendiente/ambiguo.
+- `handleDecision` usa esa función cuando `isFounderManualDispatch(...)` es true; después ejecuta suppression, sender readiness, lawful-basis acknowledgement, Trust-Stack, idempotency y circuit breaker. El botón requiere confirmación explícita del propietario.
+- `src/test_radar.ts` contiene un test que espera que un prospect con 4/5 contactos históricos y cooldown 2099 siga siendo elegible (`nextTouch=6`), confirmando que el bypass es intencional en código/test, no un accidente de un if.
+- Esto contradice la política canónica de `AGENTS.md` que permite a Founder manual omitir solo automated daily quota, pero nunca cooldown, idempotency, suppression ni reputation controls. La idempotencia bloquea el mismo touch, pero `nextTouch` incrementado permite generar un nuevo idempotency key y repetir contacto.
+- `FOUNDER_AUTO_OUTREACH=false` reduce riesgo automático; no elimina el riesgo de repetición manual.
+**Criterio de fix:** restaurar `evaluateFounderOutreachEligibility` para cooldown/touch cap también en manual Founder, permitiendo override solo del score/ICP/jurisdiction soft gates que la política autorice. Mantener confirmación explícita y hard guards. Test: contactado hace 1 día, 4 touches, cooldown activo → bloqueado; prospect nuevo → permitido; reply/suppression/pending → bloqueado. No enviar outreach real en QA.
