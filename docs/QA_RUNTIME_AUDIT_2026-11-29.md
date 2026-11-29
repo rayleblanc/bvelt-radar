@@ -230,3 +230,9 @@ Read-only aggregate of the 31 `whatsapp_manual_ready` Founder rows:
 ## 18. Cloudflare live version recheck
 - Radar Worker latest deployment: `53df4a22-da77-4a45-ac5b-b39e6f953117`, version `442a6156-0968-4f0d-a51b-7e0e14ed542b`, 100% traffic, created 2026-11-29 16:44:26 UTC.
 - This supersedes earlier deployment IDs/versions in the historical sections above. Metadata source is Wrangler; exact Git SHA provenance was not available in the version metadata.
+
+
+## 19. Latest Cloudflare recheck — 2026-11-29 16:50 UTC
+- Radar deployment `0aa86a4e-4ba9-4a8f-8027-43c110326caa`, version `c16b168b-34e7-4985-b787-48a47115d729`, 100% traffic, created 16:50:16 UTC.
+- This supersedes the 16:44 version `442a6156` as the active deployment. Metadata source remains Wrangler and does not expose a Git SHA.
+- Bvelt remains on deployment `7d1b504b-9606-41d1-b59d-dcc937799084`, version `8cb5b49d-1002-4d06-8673-c10151df97bd`, 100% traffic, created 15:49:49 UTC.
