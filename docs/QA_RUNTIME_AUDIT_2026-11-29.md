@@ -102,3 +102,11 @@ The dedicated ingest endpoint and exact application-level acknowledgement exist 
 **Risk:** an owner-confirmed repeat send can be allowed despite a stored cooldown if the composite suppression record is missing/expired/mismatched. The UI may also present a cooldown-held record as ready because the manual-email branch precedes the generic hold/cooldown branch.
 
 **Required correction after diagnostic round:** restore the canonical recipient cooldown/touch-cap guard to Founder manual dispatch; if a deliberate one-off override is retained, it needs a separate explicit policy decision, bounded override, audit event and test, not a blanket bypass. Keep the approved exception to automated daily campaign quota separate from recipient safety limits. Do not send any real messages during QA.
+
+
+## 10. Telemetry cross-check — last seven days
+- Radar `POST /decision` returned several HTTP 409 responses with `level=info` and `outcome=ok`. The current handler intentionally uses 409 for missing owner manual-send confirmation, failed preflight, or an already-processed touch. Do not classify these automatically as Worker failures; preserve reason-code distinctions in UI.
+- Radar `GET /prospects` produced two historical HTTP 503 responses with `outcome=exceededCpu` on 2026-11-24. No further 503 for this route appeared in the latest six-hour window. The current route performs a paginated query and lazy Founder scoring migration with per-row updates; D1 has 1,007 prospects (960 Founder, 47 Tenant), and 945 Founder rows remain below scoring_version 2. Query plan uses the scoped identity index but requires a temporary B-tree for the requested ordering. Review migration placement and add an order-compatible index during the grouped fixes; do not change production during diagnosis.
+- `POST /api/radar-bootstrap` 401 responses are recorded in Bvelt telemetry, not Radar. The endpoint's Firebase auth gate is the next integration diagnostic; no valid Tenant E2E is established.
+- Worker `bvelt-radar` currently has 100% traffic on `d7ea6cd9-0f7f-4779-926f-b6c38b5b156c`; this metadata does not prove the deployed artifact's exact Git SHA.
+- Both repositories have zero open PRs at the time of the QA inventory. No workflows or production mutations were initiated.
