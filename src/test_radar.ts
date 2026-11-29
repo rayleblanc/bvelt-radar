@@ -333,7 +333,7 @@ tests.push({
     assert(!touchCap.manual_email_available, "The UI must not mark a prospect READY after the two-touch cap");
     const eligibleFollowupDate = new Date(Date.now() - 25 * 86400000).toISOString();
     const eligibleFollowup = resolveProspectContactability({
-      email: "owner@northstarplumbing.com", status: "sent", last_contact_at: eligibleFollowupDate,
+      email: "owner@northstarplumbing.com", status: "sent", country_code: "US", last_contact_at: eligibleFollowupDate,
       email_touch_count: 1, idempotency_touch_count: 1,
       email_last_send_at: eligibleFollowupDate, idempotency_last_send_at: eligibleFollowupDate
     });
