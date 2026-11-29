@@ -233,3 +233,10 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - `getFounderManualEmailEligibility()` and `src/test_radar.ts` explicitly allow manual Founder sends to bypass soft two-touch and `cooldown_until` limits. This conflicts with the canonical policy in this file: Founder manual may bypass only automated daily quota, never recipient cooldown, idempotency, suppression or reputation controls.
 - Do not use repeated manual Founder email sends as a workaround. Restore the cooldown/touch-cap guard during the post-diagnostic fix round; keep owner confirmation and automated daily quota as separate controls.
 - The current Resend 14-day rate is still elevated despite a clean 7-day sample. No bulk email, no automatic outreach, and no cap increase.
+
+
+## 16. P0 security gate — Resend webhook signature is not enforced
+- Active `POST /webhook/resend` in `src/worker.ts` parses and processes provider-shaped JSON without verifying Svix HMAC. The `RESEND_WEBHOOK_SIGNING_SECRET` binding exists, and `src/resendWebhookSecurity.ts` has a valid helper/test, but the active Worker does not import/call it.
+- Recent Resend webhook deliveries returning HTTP success do not prove authenticity; they only prove the endpoint accepted the request.
+- Do not treat Resend webhook-derived delivered/bounced/replied/complained states as trustworthy until the active route verifies the raw body, Svix ID/timestamp/signature and timestamp tolerance before any mutation.
+- Required fix: wire `verifySvixWebhookSignature(rawText, request.headers, env.RESEND_WEBHOOK_SIGNING_SECRET)` before JSON parsing/side effects; reject missing/invalid/stale signatures; add route-level tests for valid, missing, invalid, tampered and stale signatures. Do not send test events to production.
