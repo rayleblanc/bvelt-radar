@@ -170,3 +170,10 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - Founder dashboard exposes separate `WhatsApp · Sin código` and `WhatsApp · Con código` handoff links. Both clicks record `phone_variant` (`national` or `international`) on the tenant-scoped prospect event; this is an attempted handoff only, never proof of account existence, consent, delivery or send.
 - Worker `bvelt-radar` version #342 `ca6c1c43-15c9-4aee-85f6-a3ff99ce6e27` is deployed at 100% traffic via deployment `ddd95f78-f98b-4e14-80e6-a364eebc34da`. The version was uploaded immediately after the WhatsApp variant event code commit `cc47e9bedc92dd2e565f0ac0d2dc0f5bcb53c891`; deployment read-back confirms production version, not an exact-SHA test result.
 - Exact-SHA test/build validation for the final WhatsApp variant event changes is still pending. Do not claim test coverage/deploy gate closed until a reproducible Radar build executes `verify:release` and read-back is recorded. Do not send real outreach as a smoke test.
+
+## 14. Runtime documentation reconciliation — 2026-11-28
+- GitHub Actions is not a product runtime dependency or release gate. Core Worker discovery, Tenant, queues, cron, BEM ingestion and deployment must function without Actions credentials.
+- Scrapling is optional manual/external enrichment. Do not restore Worker-side GitHub Actions dispatch or PAT secrets. Keep any future sidecar runner separately scoped and explicitly approved.
+- README deployment instructions must match this contract; no obsolete `GITHUB_ACTIONS_TOKEN_SECRET`, legacy plaintext token, or Actions dispatch setup instructions.
+- WhatsApp national/international links are separate manual handoff variants. Record `phone_variant` only as an attempted handoff; never infer account existence, consent, SENT, DELIVERED or contacted from opening a link.
+- Keep Founder/Tenant event scoping and suppression/idempotency guarantees unchanged.
