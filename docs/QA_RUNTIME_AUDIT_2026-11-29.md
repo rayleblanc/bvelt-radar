@@ -137,3 +137,15 @@ The dedicated ingest endpoint and exact application-level acknowledgement exist 
 
 ### Sending policy
 - The 14-day bounce rate is still high even though the latest seven-day sample is clean. Keep automated outreach conservative, preserve all bounce suppressions, do not raise the cap, and do not run bulk sends. Manual Founder sends must still obey recipient suppression/cooldown policy documented in RADAR-QA-009.
+
+
+## 12. Founder workbench — canonical queue counts, not score labels
+Read-only D1 query matching the Worker workbench aggregation:
+- Total Founder records in the active workbench scope: 949.
+- `pending_email=0`: no currently approved, verified-email, unsuppressed, cooldown-clear email items in the canonical pending-email queue.
+- `whatsapp_drafts=31`: 31 records in `status='notified'` and `outcome='whatsapp_manual_ready'`; these are manual drafts/handoffs, not messages sent or delivered.
+- `contacted=74`; `replied=1`.
+- The 41 records with `decision_state='actionable'` are not 41 fresh email prospects: their current statuses are 12 sent, 10 delivered, 9 hold, 5 queued, 3 bounced, 1 discarded and 1 notified. The UI's workbench categories and canonical status filters must be used for sales-ready counts, not `decision_state` alone.
+- 5 records have `outcome='manual_review_ready'` in the current Founder snapshot. They require human review and must not be treated as automatic send candidates.
+
+**Commercial implication:** the immediate Founder pipeline has 31 manual WhatsApp drafts but zero canonical pending-email candidates. Replenish/research fresh, high-quality prospects and inspect the 31 drafts for fit before any manual outreach. Do not send them during QA.
