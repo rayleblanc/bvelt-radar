@@ -353,3 +353,10 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - Exact-SHA release for `50db7091bede05952c5e3e306ec439d3796405bd` passed: custom suite all passed, Node 59/59, TypeScript/Vite passed; Worker #361 is active. Version metadata itself does not expose Git SHA.
 - Founder manual email remains fail-closed unless policy is `SEND_ALLOWED`; cooldown, two-touch cap, pending idempotency, suppression, reply stop and jurisdiction gates remain mandatory. `FOUNDER_AUTO_OUTREACH=false`; no outreach or email was performed.
 - Tenant E2E remains BLOCKED_EXTERNAL until an isolated authenticated QA profile exists. No D1 writes, queue enqueues, email, Telegram, WhatsApp, or prospect dispatch were performed.
+
+## 34. Live Tenant and Resend checkpoint — 2026-11-29 20:00 UTC
+- Read-only RADAR_DB: 2 tenant_config rows, both legacy contract_version=0 / verification_state=UNKNOWN / realm TENANT, no profile/location/source provenance; tenant_refresh_log 0 rows; radar_bem_sync_state Founder-only. Tenant lifecycle is not verified and no row should be promoted as a real paying tenant.
+- Last 7-day queue statuses: 1,175 completed, 5 completed_source_degraded, 11 completed_zero_prospects. Keep degraded-source outcomes distinct from true zero prospects.
+- Resend account 15–29 Nov: 58 sent, 39 delivered, 19 bounced (16 permanent, 3 transient), 20 delayed, 0 complaints/failures; historical bounce rate 32.76%. Exact recent 7-day window: 14 sent / 14 delivered / 0 bounced or delayed; D1 email_dispatch_logs matches 14 distinct message IDs all delivered. Four messages on Nov 29 also delivered.
+- Resend webhook endpoint remains enabled; 85 recent events returned success. No email, replay or retry was sent during QA.
+- Active version #361 bindings: FOUNDER_AUTO_OUTREACH=false, GEMINI_PAID_TIER_CONFIRMED=false, GITHUB_ACTIONS_TOKEN empty. Keep automation and paid AI disabled absent separate approval.
