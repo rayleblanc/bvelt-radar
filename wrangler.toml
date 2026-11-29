@@ -11,20 +11,18 @@ BVELT_TENANT_INGEST_URL = "https://bvelt.app/api/radar/tenant-observations"
 GEMINI_MODELS = "gemini-3.8-flash,gemini-3.5-flash-lite"
 GEMINI_PAID_TIER_CONFIRMED = "false"
 FOUNDER_AUTO_OUTREACH = "false" # Founder prospecting remains manual until explicitly re-enabled after compliance review
-GITHUB_ACTIONS_TOKEN = "" # Legacy plaintext binding intentionally blanked; use encrypted GITHUB_ACTIONS_TOKEN_SECRET only
 
 # Secrets are configured in the Cloudflare Dashboard (not required in this file
 # for preview builds). Runtime auth stays fail-closed when a key is missing:
 # - FOUNDER_SERVICE_KEY (required for founder routes)
 # - RADAR_SERVICE_KEY (service-to-service)
 # - BVELT_TENANT_INGEST_KEY (tenant observation push)
-# - GITHUB_ACTIONS_TOKEN_SECRET / RADAR_SIDECAR_CALLBACK_KEY (legacy optional sidecar only)
+# - RADAR_SIDECAR_CALLBACK_KEY (optional manual/external sidecar only)
 
-# Cloudflare Workers Builds is the release gate; GitHub Actions is not required
-# for production Worker build/test/deploy. Keep Node and Python checks in one
-# reproducible command so deployment stops if either suite fails.
+# Run the complete release gate before Wrangler bundles/deploys the Worker.
+# GitHub Actions and the optional manual sidecar are not runtime dependencies.
 [build]
-command = "npm run build"
+command = "npm run verify:release"
 
 [assets]
 directory = "./dist"
