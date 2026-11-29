@@ -335,7 +335,7 @@ Read-only telemetry query confirms five historical CPU-exhaustion responses in t
 - Exact main SHA: `a57151cf711bee9f733a2988efcd11150c30898f`. Cloudflare build is queued. Latest observed production deployment is Worker version #360 (`9e5a0b1f-617b-405d-a13f-dcb1c852ec3d`, 17:41 UTC); Cloudflare version metadata exposes no Git SHA, so it cannot be attributed to this main commit. The exact-SHA build/deploy remains required.
 - This supersedes the earlier “manual owner attestation exception” section above: owner approval may bypass soft score/ICP and the autonomous daily campaign quota only; it cannot override jurisdiction, lawful-basis or consent requirements.
 
-**Still open:** sender governor still counts `delayed` in its rolling bounce numerator; historical CPU-exhaustion burst from 2026-11-24 needs bounded synthetic reproduction; Resend↔D1 reconciliation remains incomplete. No bulk email or automatic outreach until these are resolved.
+**Still open:** historical CPU-exhaustion burst from 2026-11-24 needs bounded synthetic reproduction; Resend↔D1 reconciliation remains incomplete. Sender Governor's delayed-vs-bounce classification is corrected in current main but awaits exact-SHA release verification. No bulk email or automatic outreach until the remaining items are resolved.
 
 
 ## 27. QA runtime recheck — 2026-11-29 18:09:47 UTC
@@ -356,3 +356,12 @@ Read-only telemetry query confirms five historical CPU-exhaustion responses in t
 ### Tenant state
 - Read-only D1 contains two tenant_config rows, both contract_version=0 / verification_state=UNKNOWN; tenant_refresh_log is empty; latest Tenant run is 2026-11-21; radar_bem_sync_state currently has Founder scope only. Five historical Tenant prospects are held for TRUST_STACK_UNAVAILABLE HTTP 530 / error 1016 (2026-11-05). Tenant E2E remains unverified.
 - No D1 writes, outbound sends, retries, suppression changes or production dispatches were performed during this recheck.
+
+## 28. Sender Governor and test-runner hardening — 2026-11-29 18:12 UTC
+
+- Commit `aa090962dbc8e58aaefea1f5c73aeead5385d119` changes the 14-day numerator to count only `status='bounced'`; transient `delayed` remains a send attempt in the denominator but no longer counts as a hard bounce. This aligns the risk ratio with the webhook state machine.
+- Commit `1ba5a871c2f4dbcbcc5ff8332b642cea15ef4746` moves the single `runTests()` invocation to the end of `src/test_radar.ts`. Before this, several Founder manual cadence/contactability tests appended after the runner were registered too late and never executed.
+- Added a regression test with a D1 mock: 20 attempts, 0 hard bounces and delayed events must not throttle the sender. The test also asserts the SQL numerator is based only on `bounced`.
+- Verified the test file now has exactly one runner invocation and it is at EOF. The release command includes `npm run test:radar`; the exact-SHA Cloudflare build is the validation gate.
+- Current main SHA: `1ba5a871c2f4dbcbcc5ff8332b642cea15ef4746`. Cloudflare build `aaf30bf3-b518-4205-8dc6-92b1b4f62964` is QUEUED; previous builds remain queued/stopped. Production still serves version `9e5a0b1f-617b-405d-a13f-dcb1c852ec3d` at 100%.
+- No live sender-governor state, D1 rows, outreach recipients, or provider events were changed. No email was sent.
