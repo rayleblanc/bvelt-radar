@@ -336,3 +336,23 @@ Read-only telemetry query confirms five historical CPU-exhaustion responses in t
 - This supersedes the earlier “manual owner attestation exception” section above: owner approval may bypass soft score/ICP and the autonomous daily campaign quota only; it cannot override jurisdiction, lawful-basis or consent requirements.
 
 **Still open:** sender governor still counts `delayed` in its rolling bounce numerator; historical CPU-exhaustion burst from 2026-11-24 needs bounded synthetic reproduction; Resend↔D1 reconciliation remains incomplete. No bulk email or automatic outreach until these are resolved.
+
+
+## 27. QA runtime recheck — 2026-11-29 18:09:47 UTC
+
+### Exact-SHA deployment gate
+- Current main SHA is 57d025644ee3515d3d002c0fee79fcba44bb2912. Cloudflare build 26d3bf67-80b2-41d3-a977-22e997b960ad is QUEUED and runs npm run verify:release. Active production deployment remains version 9e5a0b1f-617b-405d-a13f-dcb1c852ec3d at 100%; no exact-SHA deployment proof yet.
+- Observability showed zero Radar error-level events in the latest 65-minute sample and zero in the last 24-hour error-level query. Historical five CPU-exhaustion 503s from 2026-11-24 remain a separate profiling task.
+
+### Generated email subject regression fixed in main
+- Commits 29e8bf1, 5f004a8 and 57d0256 correct the subject normalizer and queue path. normalizeGeneratedMessage strips repeated Re:/Fwd: prefixes case-insensitively, rejects an empty subject after normalization, and preserves WhatsApp's empty subject contract. The queue now normalizes the generated email before dispatch instead of throwing on a reply/forward prefix.
+- TEST X now calls the actual normalizeGeneratedMessage function for Re:, Fwd:, repeated prefixes, regular subjects, prefix-only subjects and empty bodies. The exact-SHA release build is still pending; no dispatch was used as a smoke test.
+
+### Outbound reconciliation and safety
+- Four Founder dispatches on 2026-11-29 at 12:07 UTC reconcile across Resend and D1 as delivered. Authorization events are marked explicit_user_action and owner_manual_approval_asserted=true; policy breakdown is three CONSENT_REQUIRED and one POLICY_UNKNOWN. The older production version allowed these manual actions; current main now blocks non-SEND_ALLOWED. This is not a legal conclusion, but the production gate must deploy before any further Founder email. Do not retry those recipients.
+- FOUNDER_AUTO_OUTREACH is absent from current Worker settings; current source defaults missing/empty to disabled. RADAR_OUTREACH_PAUSE and RESEND_WEBHOOK_SIGNING_SECRET are present. No autonomous outreach was enabled by this QA.
+- P2 remains: checkSenderGovernor() counts status 'delayed' in the rolling bounce numerator, while the delivery_delayed event handler treats it as transient. Fix the query and add a test before relaxing the current cap.
+
+### Tenant state
+- Read-only D1 contains two tenant_config rows, both contract_version=0 / verification_state=UNKNOWN; tenant_refresh_log is empty; latest Tenant run is 2026-11-21; radar_bem_sync_state currently has Founder scope only. Five historical Tenant prospects are held for TRUST_STACK_UNAVAILABLE HTTP 530 / error 1016 (2026-11-05). Tenant E2E remains unverified.
+- No D1 writes, outbound sends, retries, suppression changes or production dispatches were performed during this recheck.
