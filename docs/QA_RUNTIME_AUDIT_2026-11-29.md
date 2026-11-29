@@ -177,3 +177,17 @@ Read-only D1 query matching the Worker workbench aggregation:
 - `tests/resendWebhookSecurity.test.ts` tests the helper in isolation and checks tenant-scoped receipt mapping, but does not assert that the active `/webhook/resend` route rejects missing/invalid/stale signatures. This is why the helper tests do not protect the runtime.
 
 **Required fix before any production acceptance:** verify the exact raw body with `verifySvixWebhookSignature(rawText, request.headers, env.RESEND_WEBHOOK_SIGNING_SECRET)` before JSON parsing or any side effect; return 401/400 on failure; make the signature guard mandatory for `/webhook/resend` only, and keep other providers behind their own authenticated/signature checks. Add route-level tests for valid, missing, invalid, tampered-body and stale-timestamp signatures. No test event should be posted to production.
+
+
+## 14. P0 — legacy event routes are public write endpoints without tenant authentication
+
+### RADAR-QA-012 — unauthenticated event API can mutate prospect state by ID/email
+**Severity:** P0 — cross-tenant data-integrity/authentication gate.
+**Evidence:**
+- The active Worker groups `POST /api/events`, `/events`, `/api/reply`, `/webhook/events`, `/webhook/resend` and `/webhook/brevo` in one route branch. The branch parses JSON and calls `handleProspectEvent` without a Firebase ID-token guard or provider signature check for the generic paths.
+- For `provider_source !== "resend"`, `handleProspectEvent` loads a prospect with `SELECT * FROM prospects WHERE id = ?` or by email, without tenant scope or owner identity.
+- The event body controls `event_type` and `content`; supported classifications can update status/outcome, create events, change cooldown/suppression state and send Telegram notifications for some event types.
+- The Resend path does use tenant-scoped dispatch receipts, but the missing Svix signature allows forged provider events to reach that mapping.
+- The repository has a legacy `server.ts` handler for generic event paths, but the active `worker.ts` route remains exposed. No production mutation was attempted.
+
+**Required fix:** remove/deprecate unused generic event aliases or require Firebase auth and verify owner/tenant before resolving prospect IDs; provider-specific webhook routes must verify their own signature and bind events to dispatch receipts. Never let a public body choose a prospect ID and write across tenants. Add negative route tests for missing auth, wrong tenant, forged provider events and valid owner-scoped events.
