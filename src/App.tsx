@@ -948,10 +948,9 @@ const submitDecision = async (prospectId: string, action: string, ownerManualApp
     if (currentMode === 'founder' && s === 'held' && outcome === 'radar_outreach_paused' && p.contactability?.manual_email_available && !p.outreach_suppressed && !p.suppression_reason && !(cooldown > Date.now())) return 'READY';
     if (p.suppression_reason || ['suppressed','unsubscribed','complained','blocked','discarded','rejected','bounced','off_icp'].includes(s) || (s === 'disqualified' && !scoreReviewOnly)) return 'BLOCKED';
     if (['replied','human_review','positive','question','booked','won','converted'].includes(s) || ['positive','replied','booked','won','converted'].includes(outcome)) return 'REPLIED';
-    // Founder manual email is a human action queue, not an automated campaign gate.
-    // A usable email stays actionable regardless of soft score, previous touch, policy hold or cooldown.
-    // Global pause/breaker and hard suppression are still enforced by the send endpoint.
-    if (currentMode === 'founder' && p.contactability?.manual_email_available && !p.outreach_suppressed && !p.suppression_reason) return 'READY';
+    // Founder may review soft-score/ICP cases manually, but the API-computed
+    // recipient cadence, stored cooldown, and hard suppression still govern READY.
+    if (currentMode === 'founder' && p.contactability?.manual_email_available && !p.outreach_suppressed && !p.suppression_reason && !(cooldown > Date.now())) return 'READY';
     if (['held','hold'].includes(s) || cooldown > Date.now()) return 'BLOCKED';
     if (['sent','delivered','opened','clicked','contacted'].includes(s) || ['sent','delivered','whatsapp_manual_sent'].includes(outcome)) return 'SENT';
     // Non-email channels retain the score threshold for prioritization.

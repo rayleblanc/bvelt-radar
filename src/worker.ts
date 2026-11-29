@@ -1353,7 +1353,11 @@ export default {
           "contactability_score", "timing_score", "evidence_score", "decision_state", "why_now_json",
           "expected_value", "signal_freshness_score", "dispatch_provider", "dispatch_message_id",
           "dispatch_status", "dispatch_error", "pagespeed_score", "dns_has_dmarc", "weather_context",
-          "tenant_outcome", "won_value_usd"
+          "tenant_outcome", "won_value_usd",
+          "(SELECT COUNT(DISTINCT message_id) FROM email_dispatch_logs WHERE prospect_id = prospects.id AND message_id IS NOT NULL) AS email_touch_count",
+          "(SELECT MAX(created_at) FROM email_dispatch_logs WHERE prospect_id = prospects.id AND message_id IS NOT NULL) AS email_last_send_at",
+          "(SELECT COUNT(DISTINCT idempotency_key) FROM outreach_idempotency WHERE prospect_id = prospects.id AND status IN ('sent','scheduled','queued','provider_unknown')) AS idempotency_touch_count",
+          "(SELECT MAX(updated_at) FROM outreach_idempotency WHERE prospect_id = prospects.id AND status IN ('sent','scheduled','queued','provider_unknown')) AS idempotency_last_send_at"
         ].join(", ");
         let queryStr = `SELECT ${projection} FROM prospects WHERE COALESCE(tenant_id, 'founder') = ?`;
         const params: any[] = [tenantId];
@@ -4530,24 +4534,36 @@ export function resolveProspectContactability(prospect: any): {
   const contactAvailable = emailAvailable || phoneAvailable;
   const sendConfirmed = ["sent", "delivered", "opened", "clicked"].includes(status) || ["sent", "delivered", "whatsapp_manual_sent"].includes(outcome);
   const sendAuthorized = commercialProspect && contactAvailable && status === "approved";
-  // UI capability only: the owner must still explicitly confirm a lawful basis.
-  // The endpoint enforces suppression, Trust-Stack, sender readiness, cooldown,
-  // jurisdiction policy, sender governor, budget and idempotency.
-  // Founder UI manual action is owner-controlled: ranking, ICP and jurisdiction
-  // classifications do not hide a syntactically valid published email. Hard
-  // suppression, replies and terminal delivery states remain unavailable.
+  // Founder owner review may bypass soft score/ICP classification, but cadence
+  // and recipient-safety rules must match the send endpoint.
   const hardManualExclusion = ["bounced", "unsubscribed", "complained", "suppressed", "blocked", "discarded", "rejected", "replied"].includes(status) ||
     (status === "disqualified" && !scoreReviewOnly) ||
     ["unsubscribed", "complained", "hard_bounce", "do_not_contact", "rejected", "suppressed", "blocked"].includes(outcome) ||
     (!scoreReviewOnly && ["off_icp", "no_go", "do_not_contact", "suppressed", "blocked", "disqualified"].includes(decisionState));
-  const manualEmailAvailable = emailAvailable && !hardManualExclusion && !sendConfirmed && !String(prospect?.last_reply_content || "").trim();
+  const manualTouchCount = Math.max(
+    Number(prospect?.email_touch_count || 0),
+    Number(prospect?.idempotency_touch_count || 0),
+    prospect?.last_contact_at ? 1 : 0
+  );
+  const contactStates = ["sent", "delivered", "opened", "clicked", "scheduled"];
+  const lastSendCandidates = [prospect?.email_last_send_at, prospect?.idempotency_last_send_at, prospect?.last_contact_at].filter(Boolean);
+  const lastSendAt = lastSendCandidates.sort((a, b) => Date.parse(String(b)) - Date.parse(String(a)))[0] || null;
+  const lastSendMs = lastSendAt ? Date.parse(String(lastSendAt)) : Number.NaN;
+  const sendAgeMs = Date.now() - lastSendMs;
+  const manualCadenceBlocked = manualTouchCount >= 2 ||
+    ((manualTouchCount > 0 || contactStates.includes(status)) &&
+      (!Number.isFinite(lastSendMs) || sendAgeMs < 5 * 86400000 || sendAgeMs > 45 * 86400000));
+  const cooldownUntil = Date.parse(String(prospect?.cooldown_until || ""));
+  const cooldownActive = Number.isFinite(cooldownUntil) && cooldownUntil > Date.now();
+  const manualEmailAvailable = emailAvailable && !hardManualExclusion && !cooldownActive &&
+    !manualCadenceBlocked && !String(prospect?.last_reply_content || "").trim();
   return {
     commercial_prospect: commercialProspect,
     contact_available: contactAvailable,
     channels: { email: emailAvailable, phone: phoneAvailable, whatsapp_direct: whatsappDirect, website },
     send_authorized: sendAuthorized,
     manual_email_available: manualEmailAvailable,
-    send_state: sendConfirmed ? "confirmed" : sendAuthorized ? "authorized" : manualEmailAvailable ? "owner_review" : "not_authorized"
+    send_state: sendAuthorized ? "authorized" : manualEmailAvailable ? "owner_review" : sendConfirmed ? "confirmed" : "not_authorized"
   };
 }
 
@@ -11082,23 +11098,12 @@ export function evaluateFounderOutreachEligibility(
   return { allowed: true, reason: "eligible", nextTouch: touches + 1 };
 }
 
-export async function getFounderManualEmailEligibility(db: D1Database, prospect: any) {
-  // Manual Founder sends bypass soft campaign scoring, touch caps and cooldowns.
-  // Hard recipient suppression, replies, and an in-flight/ambiguous dispatch
-  // remain protected; this is an explicit one-recipient owner action.
-  const state = String(prospect.status || "").toLowerCase();
-  if (["bounced", "unsubscribed", "complained", "suppressed", "blocked", "replied"].includes(state) ||
-      String(prospect.last_reply_content || "").trim()) {
-    return { allowed: false, reason: "terminal_contact_state", nextTouch: 0 };
-  }
-  const [history, idempotency, pending] = await Promise.all([
-    db.prepare("SELECT COUNT(DISTINCT message_id) AS touch_count FROM email_dispatch_logs WHERE prospect_id = ? AND message_id IS NOT NULL").bind(prospect.id).first(),
-    db.prepare("SELECT COUNT(DISTINCT idempotency_key) AS touch_count FROM outreach_idempotency WHERE prospect_id = ? AND status IN ('sent','scheduled','queued','provider_unknown')").bind(prospect.id).first(),
-    db.prepare("SELECT status FROM outreach_idempotency WHERE prospect_id = ? AND status IN ('reserved','queued','scheduled','provider_unknown') ORDER BY updated_at DESC LIMIT 1").bind(prospect.id).first()
-  ]) as any[];
-  if (pending) return { allowed: false, reason: "outreach_" + String(pending.status || "pending") + "_pending", nextTouch: 0 };
-  const touches = Math.max(Number(history?.touch_count || 0), Number(idempotency?.touch_count || 0), prospect.last_contact_at ? 1 : 0);
-  return { allowed: true, reason: "owner_manual_action", nextTouch: touches + 1 };
+export async function getFounderManualEmailEligibility(db: D1Database, prospect: any, now = Date.now()) {
+  // Founder may bypass soft scoring/jurisdiction review and the automated daily
+  // campaign quota, but never recipient cooldown, the two-touch cap, suppression,
+  // replies, pending dispatches, or idempotency protections.
+  const eligibility = await getFounderOutreachEligibility(db, prospect, now);
+  return eligibility.allowed ? { ...eligibility, reason: "owner_manual_action" } : eligibility;
 }
 
 export async function getFounderOutreachEligibility(db: D1Database, prospect: any, now = Date.now()) {
