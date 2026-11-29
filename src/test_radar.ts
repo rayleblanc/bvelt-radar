@@ -2083,12 +2083,18 @@ tests.push({
       // 3. Test dedicated Tenant sender (sendTenantObservationsToBvelt)
       const { sendTenantObservationsToBvelt } = await import('./worker');
       let tenantPostCalled = false;
+      let tenantPostUrl = "";
       let tenantPostBody: any = null;
       let tenantHeaderTenantId: string = "";
 
       const originalFetch2 = globalThis.fetch;
       globalThis.fetch = (async (url: any, init?: any) => {
-        if (String(url).includes("bvelt.app/api/radar/observations")) {
+        const requestedUrl = String(url);
+        if (requestedUrl.startsWith("https://bvelt.app/api/radar/")) {
+          tenantPostUrl = requestedUrl;
+          if (requestedUrl !== "https://bvelt.app/api/radar/tenant-observations") {
+            return new Response(JSON.stringify({ error: "wrong_tenant_ingest_endpoint" }), { status: 404 });
+          }
           tenantPostCalled = true;
           tenantHeaderTenantId = init?.headers?.["X-Bvelt-Tenant-Id"] || "";
           tenantPostBody = JSON.parse(init?.body || "{}");
@@ -2099,7 +2105,7 @@ tests.push({
 
       try {
         const tenantEnv: any = {
-          BVELT_TENANT_INGEST_URL: "https://bvelt.app/api/radar/observations",
+          BVELT_TENANT_INGEST_URL: "https://bvelt.app/api/radar/tenant-observations",
           BVELT_TENANT_INGEST_KEY: "test_tenant_key_456",
           RADAR_DB: {
             prepare: (sql: string) => ({
@@ -2133,6 +2139,9 @@ tests.push({
         assert(tenantRes.ok === true, "Tenant observation push must succeed");
         assert(tenantRes.sent_count === 1, "Should send 1 tenant prospect");
         assert(Boolean(tenantPostCalled), "Fetch must be invoked for tenant push");
+        assert(tenantPostUrl === "https://bvelt.app/api/radar/tenant-observations", "Tenant observations must never use the Founder endpoint");
+        assert(tenantPostBody.mode === "tenant", "Tenant envelope must carry tenant mode");
+        assert(tenantPostBody.items[0].tenant_id === "bvelt_tenant123", "Every item must retain the canonical tenant scope");
         assert(tenantHeaderTenantId === "bvelt_tenant123", "X-Bvelt-Tenant-Id header must match tenant ID");
         assert(tenantPostBody.tenant_id === "bvelt_tenant123", "Payload tenant_id must be t_tenant123");
         assert(tenantPostBody.items[0].name === "Lone Star Plumbing", "Item should be Lone Star Plumbing");
@@ -2209,7 +2218,7 @@ tests.push({
       for (const testCase of cases) {
         let historyWrites = 0;
         const env: any = {
-          BVELT_TENANT_INGEST_URL: "https://bvelt.app/api/radar/observations",
+          BVELT_TENANT_INGEST_URL: "https://bvelt.app/api/radar/tenant-observations",
           BVELT_TENANT_INGEST_KEY: "test_tenant_key",
           RADAR_DB: {
             prepare: () => ({
@@ -2225,12 +2234,40 @@ tests.push({
             batch: async () => { historyWrites += 1; return [{ meta: { changes: 1 } }]; }
           }
         };
-        globalThis.fetch = (async () => testCase.response()) as any;
+        globalThis.fetch = (async (url: any) => {
+          assert.equal(String(url), "https://bvelt.app/api/radar/tenant-observations", "Tenant acknowledgements must come from the dedicated Tenant endpoint");
+          return testCase.response();
+        }) as any;
         const result = await sendTenantObservationsToBvelt(env, "bvelt_tenant_ack");
         assert(result.ok === false, testCase.label + " must not be reported as a successful Tenant sync");
         assert(result.reason === "invalid_ingest_acknowledgement", testCase.label + " must return a stable failure reason");
         assert(historyWrites === 0, testCase.label + " must not append local observation history");
       }
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  }
+});
+
+tests.push({
+  name: "Legacy Tenant identities fail closed before any BEM ingest request",
+  run: async () => {
+    const { sendTenantObservationsToBvelt } = await import("./worker");
+    const originalFetch = globalThis.fetch;
+    let networkCalls = 0;
+    globalThis.fetch = (async () => {
+      networkCalls += 1;
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    }) as any;
+    try {
+      const result = await sendTenantObservationsToBvelt({
+        BVELT_TENANT_INGEST_URL: "https://bvelt.app/api/radar/tenant-observations",
+        BVELT_TENANT_INGEST_KEY: "test_tenant_key",
+        RADAR_DB: { prepare: () => { throw new Error("legacy scope must be rejected before D1 reads"); } }
+      } as any, "tenant_custom_01");
+      assert(result.skipped === true, "Legacy non-canonical tenant IDs must be skipped");
+      assert(result.reason === "invalid_bvelt_tenant_scope", "Legacy scope rejection must be explicit");
+      assert(networkCalls === 0, "Legacy tenant identities must never reach BEM ingestion");
     } finally {
       globalThis.fetch = originalFetch;
     }
