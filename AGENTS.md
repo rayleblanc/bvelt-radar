@@ -345,3 +345,11 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - `src/test_radar.ts` has explicit regression assertions for Canada `CONSENT_REQUIRED`, unknown `POLICY_UNKNOWN`, UK `OWNER_REVIEW`, documented Canada/UK corporate exceptions, cooldown active, two-touch cap, recent-send cooldown, pending dispatch and replied contacts. These tests passed in the deployed exact-SHA build (custom suite all passed; Node 59/59).
 - No manual Founder email should be sent unless policy is `SEND_ALLOWED` and all additional preflight, suppression, sender, Trust-Stack, idempotency and owner-confirmation gates pass. The deployed binding still has `FOUNDER_AUTO_OUTREACH=false`.
 - One stale inline comment remains near `getFounderManualEmailEligibility()` saying manual can bypass jurisdiction review; this contradicts the actual earlier preflight. Correct that comment in a future code-only cleanup, without changing behavior or tests.
+
+
+## 33. Live runtime checkpoint — 2026-11-29 19:20 UTC
+- Active Radar deployment remains version #361 `074e298d-7f88-48ee-84a4-a18be3d1030e`, deployment `b1fe6c4c-f3d9-4465-af06-b76c250ee352`, 100% traffic. Cloudflare Observability over the last 24 hours filtered to this exact version returned 0 warning/error events and 0 HTTP 5xx events.
+- The earlier-version warning sample contains Abstract API 401, BizData timeouts and zero-discovery/provider-degraded events. The zero-cache guard logged that it skipped `markSearched`; do not mark these markets exhausted or treat provider degradation as a true zero-market result.
+- Exact-SHA release for `50db7091bede05952c5e3e306ec439d3796405bd` passed: custom suite all passed, Node 59/59, TypeScript/Vite passed; Worker #361 is active. Version metadata itself does not expose Git SHA.
+- Founder manual email remains fail-closed unless policy is `SEND_ALLOWED`; cooldown, two-touch cap, pending idempotency, suppression, reply stop and jurisdiction gates remain mandatory. `FOUNDER_AUTO_OUTREACH=false`; no outreach or email was performed.
+- Tenant E2E remains BLOCKED_EXTERNAL until an isolated authenticated QA profile exists. No D1 writes, queue enqueues, email, Telegram, WhatsApp, or prospect dispatch were performed.
