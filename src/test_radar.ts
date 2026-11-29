@@ -1707,19 +1707,23 @@ tests.push({
   }
 });
 
-// Test X: subject line rejection for prohibited prefixes
+// Test X: generated email subjects are normalized without implying an existing thread
 tests.push({
-  name: "TEST X: subject line rejection for prohibited Re: and Fwd: prefixes",
+  name: "Generated email subjects strip Re/Fwd prefixes and preserve valid content",
   run: () => {
-    const isSubjectRejected = (subj: string) => {
-      const lower = subj.trim().toLowerCase();
-      return lower.startsWith("re:") || lower.startsWith("fwd:");
-    };
+    const reply = normalizeGeneratedMessage({ subject: "Re: quick question", body: "  Hello there  " }, "email");
+    const forward = normalizeGeneratedMessage({ subject: "FWD: Check this", body: "Hello" }, "email");
+    const nested = normalizeGeneratedMessage({ subject: "Re: Fwd: urgent update", body: "Hello" }, "email");
+    const regular = normalizeGeneratedMessage({ subject: "Regarding estimate for plumbing", body: "Hello" }, "email");
+    const empty = normalizeGeneratedMessage({ subject: "Re: Fwd:", body: "Hello" }, "email");
+    const whatsapp = normalizeGeneratedMessage({ subject: "Re: ignored", body: "  Hi  " }, "whatsapp");
 
-    assert(isSubjectRejected("Re: quick question") === true, "Re: prefix must be rejected");
-    assert(isSubjectRejected("FWD: Check this") === true, "FWD: prefix must be rejected");
-    assert(isSubjectRejected("re:urgent update") === true, "re: prefix must be rejected");
-    assert(isSubjectRejected("Regarding estimate for plumbing") === false, "Regular subjects must not be rejected");
+    assert(reply?.subject === "quick question" && reply.body === "Hello there", "Re: must be removed and body trimmed");
+    assert(forward?.subject === "Check this", "Fwd: must be removed case-insensitively");
+    assert(nested?.subject === "urgent update", "Repeated reply/forward prefixes must all be removed");
+    assert(regular?.subject === "Regarding estimate for plumbing", "Regular subjects must remain unchanged");
+    assert(empty === null, "A subject containing only prohibited prefixes must fail closed");
+    assert(whatsapp?.subject === "" && whatsapp.body === "Hi", "WhatsApp messages must not receive email subjects");
   }
 });
 
