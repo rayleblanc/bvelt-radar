@@ -325,3 +325,8 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - LocalFlowPro release gate for SHA `f70b8893f281b8f26c0038b53569dd6f408de57e` completed successfully: 427 tests passed, 0 failed; Vite build and Wrangler deploy command succeeded.
 - Cloudflare read-back confirms Bvelt version #352 `81164dbb-97a9-4499-8743-d4ba314f465e` is assigned 100% traffic. This does not verify public browser behavior or authenticated billing.
 - Radar release gate for SHA `50db7091bede05952c5e3e306ec439d3796405bd` is still queued as build `2a23f31b-4896-415f-b8e4-982af7d9cc62`. Keep production Radar unchanged until its own exact-SHA gate succeeds.
+
+## 30. Runtime observability and exact-SHA build follow-up — 2026-11-29 19:00 UTC
+- Current build `2a23f31b-4896-415f-b8e4-982af7d9cc62` for SHA `50db7091bede05952c5e3e306ec439d3796405bd` is RUNNING but has emitted no log beyond dependency cache restore / Python 3.12.16 installation. Continue polling this build ID; do not duplicate/retry until terminal outcome or confirmed cancellation.
+- Last 24h runtime warnings on deployed versions: Abstract API 401; BizData timeouts; Geoapify timeout/unsupported categories; Overpass zero discovery. Existing zero-cache behavior explicitly skips `markSearched` on infrastructure/ambiguous empty results, preventing false exhaustion. No error-level Radar events returned.
+- No deployment of this candidate, D1 mutation, outbound email, or prospect outreach until exact-SHA gate passes.
