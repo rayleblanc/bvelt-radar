@@ -214,3 +214,11 @@ Consulta D1 de solo lectura; los conteos reflejan registros, no clientes ni auto
 - Sender governor D1 raw snapshot: `daily_limit=2`, `sends_today=2`, `bounces_today=38`, `complaints_today=0`, `last_reset_day=2026-11-19`, `status=active`, reason de 14-day bounce rate 11.1%. El campo `last_reset_day` está atrasado; el código recalcula métricas al consultarse, por lo que este registro D1 bruto no debe interpretarse como estado vivo recalculado. Mantener cap 2 y no bulk.
 - `email_dispatch_logs` históricos: 68 delivered, 36 bounced, 4 delayed, 69 dispatched; últimos 7 días 20 eventos y 19 con status sent/delivered/dispatched. No dividir los agregados all-time para producir una tasa de entregabilidad.
 - No se hizo envío ni se modificó el governor.
+
+
+## 16. WhatsApp manual-draft contact quality — aggregate only
+Read-only aggregate of the 31 `whatsapp_manual_ready` Founder rows:
+- 31/31 have a phone value with 10–15 digits after basic punctuation removal and an explicit international `+` prefix.
+- 31/31 distinct normalized phone values and 31 distinct identity keys.
+- 28/31 have a website; 8/31 have an email; all 31 have city and trade.
+- These checks validate format/completeness only. They do not prove the number belongs to a WhatsApp account, that the contact opted in, or that a message was sent/delivered. No WhatsApp links were opened and no messages were sent.
