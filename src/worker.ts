@@ -7731,7 +7731,7 @@ async function handleOutreachJob(job: RadarJobMessage, env: Env): Promise<void> 
     } catch (eventError: any) { console.warn("[WhatsApp Draft] generation event log failed:", eventError?.message || eventError); }
 
     const whatsappBody = buildWhatsAppOutreachBody(draft.body);
-    const whatsappUrl = buildWhatsAppClickToChatUrl(prospect.phone, whatsappBody);
+    const whatsappUrl = buildWhatsAppClickToChatUrl(prospect.phone, whatsappBody, prospect.country_code || prospect.country || '');
     if (!whatsappBody || !whatsappUrl) {
       await env.RADAR_DB.prepare("UPDATE prospects SET status = 'hold', outcome = 'whatsapp_draft_unavailable', updated_at = ? WHERE id = ?")
         .bind(new Date().toISOString(), prospect.id).run();
