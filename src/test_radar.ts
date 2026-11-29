@@ -7,7 +7,7 @@ import { fetchPermitContractors } from './permitSources';
 import { pickTargets, findPlace } from './geoFrontier';
 import { isOffIcpName, sanitizeEmail } from './emailSanitizer';
 import { learningCounterDelta, readScopedLearningStats, recordScopedLearningEvent } from './learningIntegrity';
-import { toWhatsAppUrl, toSmsUrl, toTelUrl } from "./phoneUtils";
+import { normalizePhoneE164, toWhatsAppUrl, toSmsUrl, toTelUrl } from "./phoneUtils";
 import { resolveTenantBuyerSegments, resolveTenantBuyerSegmentsForProfile } from "./tenantBuyerSegments.js";
 
 console.log("=========================================");
@@ -331,6 +331,13 @@ tests.push({
     const direct = toWhatsAppUrl("+1 416 555 0100", "Hello");
     assert(Boolean(direct && direct.startsWith("https://wa.me/14165550100?text=")), "Explicit international WhatsApp numbers must create direct links");
     assert(toWhatsAppUrl("416-555-0100", "Hello") === null, "National numbers must not receive a guessed WhatsApp country code");
+    assert(normalizePhoneE164("07123 456789", "United Kingdom") === "+447123456789", "Phone UI helper must normalize UK local numbers using full country names");
+    assert(normalizePhoneE164("447123456789", "US") === "+447123456789", "Stored international prefixes must survive a different business default country");
+    assert(normalizePhoneE164("4155552671", "Estados Unidos") === "+14155552671", "Phone UI helper must accept Spanish country names");
+    assert(normalizePhoneE164("4155552671") === null, "Phone UI helper must not guess a country for local numbers");
+    assert(toSmsUrl("4155552671", "Hello", "US") === "sms:+14155552671?body=Hello", "SMS link must use the prospect country");
+    assert(toTelUrl("4155552671", "US") === "tel:+14155552671", "Dialler link must use the prospect country");
+    assert(toSmsUrl("4155552671", "Hello") === null, "SMS must not assume US when country evidence is absent");
     assert(Boolean(toWhatsAppUrl("001 416 555 0100", "Hello")?.startsWith("https://wa.me/14165550100")), "Explicit 00 international prefixes must work");
     assert(toSmsUrl("123", "Hello") === null && toTelUrl("123") === null, "Malformed numbers must not create SMS or dialer links");
   }
