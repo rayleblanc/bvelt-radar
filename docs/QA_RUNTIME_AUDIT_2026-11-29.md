@@ -161,3 +161,19 @@ Read-only D1 query matching the Worker workbench aggregation:
 - Esto contradice la política canónica de `AGENTS.md` que permite a Founder manual omitir solo automated daily quota, pero nunca cooldown, idempotency, suppression ni reputation controls. La idempotencia bloquea el mismo touch, pero `nextTouch` incrementado permite generar un nuevo idempotency key y repetir contacto.
 - `FOUNDER_AUTO_OUTREACH=false` reduce riesgo automático; no elimina el riesgo de repetición manual.
 **Criterio de fix:** restaurar `evaluateFounderOutreachEligibility` para cooldown/touch cap también en manual Founder, permitiendo override solo del score/ICP/jurisdiction soft gates que la política autorice. Mantener confirmación explícita y hard guards. Test: contactado hace 1 día, 4 touches, cooldown activo → bloqueado; prospect nuevo → permitido; reply/suppression/pending → bloqueado. No enviar outreach real en QA.
+
+
+## 13. P0 — Resend webhook signature helper exists but is not wired into the active Worker
+
+### RADAR-QA-011 — public webhook accepts provider-shaped JSON without Svix verification
+**Severity:** P0 — production data-integrity/security gate.
+**Evidence:**
+- Active route `POST /webhook/resend` in `src/worker.ts` reads `request.text()`, parses JSON and immediately processes provider events. The route reads `svix-id` only as an event ID; it does not read/verify `svix-timestamp` or `svix-signature`.
+- Repository search of the active `src/worker.ts` found no references to `verifySvixWebhookSignature`, `RESEND_WEBHOOK_SIGNING_SECRET`, `RESEND_WEBHOOK_SECRET`, `svix-signature` or `svix-timestamp`.
+- The helper `src/resendWebhookSecurity.ts::verifySvixWebhookSignature` exists and its unit test validates exact raw-body HMAC and timestamp tolerance, but the active Worker does not import or call it.
+- Cloudflare Radar settings contain `RESEND_WEBHOOK_SIGNING_SECRET` as a secret binding, but the active Worker does not use it. `RESEND_API_KEY` is also present. Secret values were not read.
+- Resend webhook is enabled and points to the Radar Worker. Its recent event delivery attempts all returned success; this only proves the endpoint returned 2xx, not that it authenticated the provider.
+- The handler maps inbound `email.received` events to `replied` using the supplied `data.from` and can fall back to the supplied subject when the Resend API fetch fails. It then records the event against a dispatch receipt selected by recipient email. Without signature verification, a caller who knows a prospect email can forge a provider-shaped reply event and poison CRM state. Delivery events can likewise be forged if a valid provider message ID is known.
+- `tests/resendWebhookSecurity.test.ts` tests the helper in isolation and checks tenant-scoped receipt mapping, but does not assert that the active `/webhook/resend` route rejects missing/invalid/stale signatures. This is why the helper tests do not protect the runtime.
+
+**Required fix before any production acceptance:** verify the exact raw body with `verifySvixWebhookSignature(rawText, request.headers, env.RESEND_WEBHOOK_SIGNING_SECRET)` before JSON parsing or any side effect; return 401/400 on failure; make the signature guard mandatory for `/webhook/resend` only, and keep other providers behind their own authenticated/signature checks. Add route-level tests for valid, missing, invalid, tampered-body and stale-timestamp signatures. No test event should be posted to production.
