@@ -183,3 +183,13 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - Main commit `7ff44dd663dd4ca83c3c069ab8593052110e23d0` (WhatsApp normalizer regex escaping) passed Cloudflare Workers Build `7dfe2bbc-38d2-4692-b2f4-16f9a8d1ad47` with `npm run verify:release`.
 - Production deployment `9cc9dedf-6e5b-4753-96bd-9f8f7118921e` is serving Worker version `b1c4faa8-9e70-46a4-bdf9-013539eb57b4` at 100% traffic (created 2026-11-29 11:43 UTC).
 - This supersedes the 2026-11-28 statement that the release was pending. Keep device-level WhatsApp app smoke as a separate owner/device check; a valid wa.me URL is not proof of a WhatsApp account or message delivery.
+
+
+## Founder first-customer readiness — production D1 read-only snapshot, 2026-11-29
+- Founder `decision_state='actionable'`: 41 prospects; trade distribution: plumbing 23, HVAC 7, pest control 3, electrical 3, roofing 2, handyman 2, lawn care 1. 33 have `commercial_value_band='high'`, 4 premium, 4 medium. Average opportunity score ranges by trade from 57.3 to 75.5; these are model scores, not verified revenue.
+- 31 Founder records carry `outcome='whatsapp_manual_ready'`; 5 are `manual_review_ready`. A wa.me handoff is not WhatsApp-account verification or proof of message delivery. Keep owner-initiated manual contact and explicit outcome logging.
+- Sender governor currently has `daily_limit=2`, `sends_today=2`, and reason `14-day bounce rate 11.1%; daily cap 2.` Do not raise this limit or run bulk email. Improve list hygiene and verify exact provider events first; manual WhatsApp remains a separate owner action.
+- Read-only `email_dispatch_logs` snapshot: 68 delivered, 36 bounced, 4 delayed, 69 dispatched. Do not derive a deliverability rate by dividing these all-time aggregates; use the governor's defined rolling window and provider event reconciliation.
+- Queue history includes 1,158 legacy `completed_zero_prospects` discovery jobs and 4 `completed_source_degraded` jobs. Treat zero-result legacy jobs cautiously; the newer source-degraded state is the authoritative distinction going forward.
+- Founder daily mission target is 3 outreach while the global email governor is capped at 2/day. Mission outreach counts may include manual channels; never interpret them as authorization to send 3 emails.
+- Tenant D1 rows currently include legacy/test tenant configs at `contract_version=0` and `verification_state='UNKNOWN'`; do not treat them as a paying customer or as a verified canonical Bvelt tenant. Tenant outreach remains blocked until a real Bvelt profile syncs and passes the contract/verification gate.
