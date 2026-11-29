@@ -4574,6 +4574,11 @@ export function resolveProspectContactability(prospect: any): {
   };
 }
 
+export function isFounderAutoOutreachEnabled(value: unknown): boolean {
+  const normalized = String(value ?? "").trim().toLowerCase();
+  return normalized === "true" || normalized === "1" || normalized === "yes";
+}
+
 export function isOutreachPauseBlocking(mode: unknown, tenantId: unknown, pauseValue: unknown): boolean {
   const paused = ["true", "1", "yes"].includes(String(pauseValue ?? "").trim().toLowerCase());
   if (!paused) return false;
@@ -7939,12 +7944,12 @@ async function handleOutreachJob(job: RadarJobMessage, env: Env): Promise<void> 
   const confVal = Number(prospect.confidence_score || 0);
   const isElite = (scoreVal >= 80 && confVal >= 75) || (scoreVal >= 80 && !prospect.confidence_score);
   const isStrongAuto = scoreVal >= autoMinScore && Boolean(prospect.email);
-  const autoFlag = String(env.FOUNDER_AUTO_OUTREACH !== undefined && env.FOUNDER_AUTO_OUTREACH !== "" ? env.FOUNDER_AUTO_OUTREACH : "true").toLowerCase();
+  const autoFlag = isFounderAutoOutreachEnabled(env.FOUNDER_AUTO_OUTREACH);
   const outreachPaused = isOutreachPauseBlocking(job.mode, prospect.tenant_id, env.RADAR_OUTREACH_PAUSE);
   const isAutoOutreachEnabled =
     job.mode === "founder" &&
     !outreachPaused &&
-    (autoFlag === "true" || autoFlag === "1" || autoFlag === "yes") &&
+    autoFlag &&
     emailProviderVerified &&
     emailTrustPolicy.status === "SEND_ALLOWED" &&
     (isElite || isStrongAuto);
@@ -11906,8 +11911,8 @@ export async function collectRadarDigest(env: Env): Promise<RadarDigest> {
   const has = (v?: string) => !!(v && String(v).trim());
   const hasProvider = has(env.RESEND_API_KEY) || has(env.BREVO_API_KEY) || (has(env.HUNTER_API_KEY) && has(env.HUNTER_SEQUENCE_ID));
   const paused = env.RADAR_GLOBAL_PAUSE === "true" || env.RADAR_GLOBAL_PAUSE === "1";
-  const autoFlag = String(env.FOUNDER_AUTO_OUTREACH !== undefined && env.FOUNDER_AUTO_OUTREACH !== "" ? env.FOUNDER_AUTO_OUTREACH : "true").toLowerCase();
-  const autoOn = autoFlag === "true" || autoFlag === "1" || autoFlag === "yes";
+  const autoFlag = isFounderAutoOutreachEnabled(env.FOUNDER_AUTO_OUTREACH);
+  const autoOn = autoFlag;
 
   const blockers: string[] = [];
   if (!has(env.TELEGRAM_BOT_TOKEN) || !has(env.TELEGRAM_CHAT_ID)) blockers.push("Falta TELEGRAM_BOT_TOKEN o TELEGRAM_CHAT_ID");
