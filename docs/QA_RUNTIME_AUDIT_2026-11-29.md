@@ -222,3 +222,10 @@ Read-only aggregate of the 31 `whatsapp_manual_ready` Founder rows:
 - 31/31 distinct normalized phone values and 31 distinct identity keys.
 - 28/31 have a website; 8/31 have an email; all 31 have city and trade.
 - These checks validate format/completeness only. They do not prove the number belongs to a WhatsApp account, that the contact opted in, or that a message was sent/delivered. No WhatsApp links were opened and no messages were sent.
+
+
+## 17. CI and release evidence — read-only GitHub audit
+- Open PRs: 0.
+- Latest GitHub Actions run filtered to `main`: Radar CI push success on 2026-11-17 16:57 UTC, SHA `f6613223...`. No main Actions run appears after Nov 17 in the queried history.
+- Current Nov 29 source commits and active Worker deployment metadata are not associated with a verified exact-SHA GitHub Actions result in this audit.
+- No workflow was triggered; Actions quota was not consumed. Cloudflare deployment version/traffic is not a substitute for exact-SHA test evidence.
