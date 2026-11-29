@@ -128,9 +128,14 @@ export function normalizeGeneratedMessage(
 ): { subject: string; body: string } | null {
   const body = typeof value?.body === "string" ? value.body.trim() : "";
   if (!body) return null;
-  const subject = channel === "whatsapp"
+  const rawSubject = channel === "whatsapp"
     ? ""
     : (typeof value?.subject === "string" ? value.subject.trim() : "");
+  // AI drafts must never imply an existing email thread. Normalize common
+  // reply/forward prefixes instead of failing an otherwise usable draft.
+  const subject = channel === "email"
+    ? rawSubject.replace(/^(?:(?:re|fwd):\\s*)+/i, "").trim()
+    : "";
   if (channel === "email" && !subject) return null;
   return { subject, body };
 }
@@ -7878,10 +7883,6 @@ async function handleOutreachJob(job: RadarJobMessage, env: Env): Promise<void> 
   let draft: Awaited<ReturnType<typeof generateAICopy>>;
   try {
     draft = await generateAICopy(prospect, prospect.variant_id || 'missed_calls', env, missionConfig);
-    const lowerSub = (draft.subject || "").trim().toLowerCase();
-    if (lowerSub.startsWith("re:") || lowerSub.startsWith("fwd:")) {
-      throw new Error(`Subject rejected: Prohibited prefix detected ("${draft.subject}")`);
-    }
   } catch (error: any) {
     await releaseBudget(env.RADAR_DB, tenantId, "finalize_units", 1);
     const reason = String(error?.message || error || "message_generation_failed").slice(0, 180);
