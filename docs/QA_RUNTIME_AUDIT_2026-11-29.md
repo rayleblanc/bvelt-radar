@@ -365,3 +365,12 @@ Read-only telemetry query confirms five historical CPU-exhaustion responses in t
 - Verified the test file now has exactly one runner invocation and it is at EOF. The release command includes `npm run test:radar`; the exact-SHA Cloudflare build is the validation gate.
 - Current main SHA: `1ba5a871c2f4dbcbcc5ff8332b642cea15ef4746`. Cloudflare build `aaf30bf3-b518-4205-8dc6-92b1b4f62964` is QUEUED; previous builds remain queued/stopped. Production still serves version `9e5a0b1f-617b-405d-a13f-dcb1c852ec3d` at 100%.
 - No live sender-governor state, D1 rows, outreach recipients, or provider events were changed. No email was sent.
+
+
+## Superseding correction — manual Founder email safety gate (2026-11-29 19:05 UTC)
+The earlier audit statements that `getManualSendPreflightError()` omits jurisdiction policy and that manual Founder email bypasses recipient cooldown/touch caps are stale. Current source verifies:
+- `getManualSendPreflightError()` invokes `resolveFounderEmailPolicy()` and blocks `CONSENT_REQUIRED`, `OWNER_REVIEW`, `POLICY_UNKNOWN` and other non-`SEND_ALLOWED` statuses.
+- `getFounderManualEmailEligibility()` delegates to `getFounderOutreachEligibility()`, which blocks pending dispatches, replied/terminal states, two-touch cap, explicit `cooldown_until`, sends younger than five days, and follow-ups older than 45 days.
+- Regression tests cover these conditions and passed in exact-SHA build `2a23f31b-4896-415f-b8e4-982af7d9cc62` (custom suite all passed; Node 59/59).
+- Deployed Radar version #361 has `FOUNDER_AUTO_OUTREACH=false`. No email was sent during this verification.
+A stale inline comment near `getFounderManualEmailEligibility()` still claims manual bypasses jurisdiction review; it is documentation-in-code only and should be corrected in a future isolated cleanup. Do not weaken the working preflight.
