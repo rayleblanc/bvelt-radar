@@ -345,7 +345,7 @@ tests.push({
     assert(heldEmail.manual_email_available && !heldEmail.send_authorized, "Recoverable hold states must not hide a valid email from owner review");
     const webOnly = resolveProspectContactability({ website: "https://northstarplumbing.com" });
     assert(webOnly.channels.website && !webOnly.contact_available && !webOnly.channels.email && !webOnly.channels.phone, "A website is research context, not a message recipient");
-    const emailOnly = resolveProspectContactability({ email: "owner@northstarplumbing.com" });
+    const emailOnly = resolveProspectContactability({ email: "owner@northstarplumbing.com", country_code: "US" });
     assert(emailOnly.contact_available && emailOnly.channels.email && !emailOnly.channels.phone && !emailOnly.send_authorized && emailOnly.manual_email_available, "Email availability enables owner review but is not automatic send authorization");
     const phoneOnly = resolveProspectContactability({ phone: "+1 416 234 5678" });
     assert(phoneOnly.contact_available && phoneOnly.channels.phone && phoneOnly.channels.whatsapp_direct && !phoneOnly.send_authorized, "Phone availability is distinct from authorization");
