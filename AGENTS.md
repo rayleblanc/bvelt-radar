@@ -265,3 +265,7 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - Preserve all existing suppressions and historical events. No retry, bulk dispatch, WhatsApp handoff, or outbound message while the legal/consent gate is open.
 - Sender governor continues at its conservative cap; delivery_delayed must not be counted as a hard bounce after the taxonomy fix. Do not invoke state-mutating governor reset as an audit shortcut.
 - Evidence: docs/QA_RUNTIME_AUDIT_2026-11-29.md sections 20–22 and https://github.com/rayleblanc/LocalFlowPro/blob/main/docs/QA_EVIDENCE_LOG_2026-11-29.md.
+
+### Scope correction — jurisdiction gate
+- The autonomous outreach predicate does require emailTrustPolicy.status === SEND_ALLOWED. The bypass is specifically manual Founder dispatch: getManualSendPreflightError() does not enforce resolveFounderEmailPolicy().
+- Do not use manual Founder email for CONSENT_REQUIRED, OWNER_REVIEW or POLICY_UNKNOWN until the manual route applies the same fail-closed gate. Do not describe the autonomous path as missing this check.
