@@ -319,3 +319,9 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - Build `6c298117-b202-4c0f-9dd9-8698c1a01e63` (SHA `88297556026dab8a714871ebeee90870c4dcc2b0`) failed test 17 because the `emailOnly` fixture omitted `country_code`. The resolver correctly failed closed with unknown jurisdiction. Test fixture now explicitly declares US; no policy/runtime behavior changed.
 - Fix commit: `50db7091bede05952c5e3e306ec439d3796405bd`. Exact-SHA build `2a23f31b-4896-415f-b8e4-982af7d9cc62` is QUEUED. Await its logs and final outcome before any release claim.
 - Keep all jurisdiction, consent, suppression, cadence and owner authorization gates intact. No outreach, D1 writes, secrets, or production deployment performed during this correction.
+
+
+## 29. Bvelt exact-SHA deployment read-back — 2026-11-29 18:57 UTC
+- LocalFlowPro release gate for SHA `f70b8893f281b8f26c0038b53569dd6f408de57e` completed successfully: 427 tests passed, 0 failed; Vite build and Wrangler deploy command succeeded.
+- Cloudflare read-back confirms Bvelt version #352 `81164dbb-97a9-4499-8743-d4ba314f465e` is assigned 100% traffic. This does not verify public browser behavior or authenticated billing.
+- Radar release gate for SHA `50db7091bede05952c5e3e306ec439d3796405bd` is still queued as build `2a23f31b-4896-415f-b8e4-982af7d9cc62`. Keep production Radar unchanged until its own exact-SHA gate succeeds.
