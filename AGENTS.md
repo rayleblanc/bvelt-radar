@@ -177,3 +177,9 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - README deployment instructions must match this contract; no obsolete `GITHUB_ACTIONS_TOKEN_SECRET`, legacy plaintext token, or Actions dispatch setup instructions.
 - WhatsApp national/international links are separate manual handoff variants. Record `phone_variant` only as an attempted handoff; never infer account existence, consent, SENT, DELIVERED or contacted from opening a link.
 - Keep Founder/Tenant event scoping and suppression/idempotency guarantees unchanged.
+
+
+## Release verification superseding the 2026-11-28 pending note — 2026-11-29
+- Main commit `7ff44dd663dd4ca83c3c069ab8593052110e23d0` (WhatsApp normalizer regex escaping) passed Cloudflare Workers Build `7dfe2bbc-38d2-4692-b2f4-16f9a8d1ad47` with `npm run verify:release`.
+- Production deployment `9cc9dedf-6e5b-4753-96bd-9f8f7118921e` is serving Worker version `b1c4faa8-9e70-46a4-bdf9-013539eb57b4` at 100% traffic (created 2026-11-29 11:43 UTC).
+- This supersedes the 2026-11-28 statement that the release was pending. Keep device-level WhatsApp app smoke as a separate owner/device check; a valid wa.me URL is not proof of a WhatsApp account or message delivery.
