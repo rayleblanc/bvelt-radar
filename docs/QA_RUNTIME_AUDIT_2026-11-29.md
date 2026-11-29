@@ -322,3 +322,17 @@ Read-only telemetry query confirms five historical CPU-exhaustion responses in t
 - Current tests assert the two-touch cap, future cooldown, five-day minimum interval, pending dispatch and reply state all block manual Founder email.
 - The historical AGENTS section 17 claimed the opposite and is superseded by new AGENTS section 24. Manual jurisdiction attestation remains a separate auditability gap; this change does not itself resolve it.
 - Cloudflare Workers Build 0e41418b-6754-42ca-8295-f64deb4c7b98 for exact commit 5869118b1f5fd3cf9964bd8982e1b0923efa38fa was queued at 17:19:23 UTC when checked. Current active Radar deployment at the prior read-back was still version dce3400b-2560-40e7-99fe-34bb6a3060a1 (16:58:18 UTC); exact-SHA build/deploy is pending.
+
+
+## 26. Founder manual jurisdiction gate + fail-closed auto flag — 2026-11-29
+**Code state on main:** implemented; **production state:** pending exact-SHA build/deploy.
+
+- `getManualSendPreflightError()` now blocks manual Founder email unless `resolveFounderEmailPolicy()` returns `SEND_ALLOWED`. Block reasons distinguish `CONSENT_REQUIRED`, `OWNER_REVIEW` and `POLICY_UNKNOWN` (normalized unknown reason: `email_policy_unknown`).
+- `resolveProspectContactability()` now mirrors the same gate through `manual_email_available=false`, preventing the UI from advertising a send that the API will reject.
+- Tests cover US allowed; Canada blocked without lawful-basis/source/role evidence; documented Canada allowed; UK corporate allowed; UK unknown subscriber and unknown jurisdiction blocked.
+- `isFounderAutoOutreachEnabled()` now recognizes only explicit `true`, `1` or `yes`; missing/empty/false values disable autonomous dispatch. Production binding was read as `FOUNDER_AUTO_OUTREACH=false` and was not changed.
+- No outbound email was sent, replayed or retried during this QA pass. Existing suppression rows and historical dispatch records were not mutated.
+- Exact main SHA: `a57151cf711bee9f733a2988efcd11150c30898f`. Cloudflare build is queued; active production Worker remains on the earlier deployed version until the exact-SHA build and deployment succeed.
+- This supersedes the earlier “manual owner attestation exception” section above: owner approval may bypass soft score/ICP and the autonomous daily campaign quota only; it cannot override jurisdiction, lawful-basis or consent requirements.
+
+**Still open:** sender governor still counts `delayed` in its rolling bounce numerator; historical CPU-exhaustion burst from 2026-11-24 needs bounded synthetic reproduction; Resend↔D1 reconciliation remains incomplete. No bulk email or automatic outreach until these are resolved.
