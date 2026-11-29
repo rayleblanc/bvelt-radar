@@ -78,3 +78,10 @@ The dedicated ingest endpoint and exact application-level acknowledgement exist 
 ## 8. Main references and limits
 - This document is a read-only QA record, not a new roadmap or permission to mutate production.
 - Current active Worker version/traffic must be rechecked against Cloudflare deployments before release acceptance; a prior deployment note in this document is historical and must not override live metadata.
+
+
+## 9. Live deployment metadata rechecked — 2026-11-29 16:35 UTC
+- Radar Worker `bvelt-radar`: deployment `ba2f0bd8-49d2-48b4-912c-96447f4d5de9`, version `d7ea6cd9-0f7f-4779-926f-b6c38b5b156c`, 100% traffic, created 15:06:59 UTC.
+- This supersedes the older 11:43 UTC deployment note in `AGENTS.md`; the older `b1c4faa8` version is historical, not active.
+- Bvelt Worker `bvelt`: deployment `7d1b504b-9606-41d1-b59d-dcc937799084`, version `8cb5b49d-1002-4d06-8673-c10151df97bd`, 100% traffic, created 15:49:49 UTC.
+- Deployment metadata confirms active version/traffic, not exact Git SHA provenance. Do not infer exact-SHA build association from the version IDs alone.
