@@ -59,3 +59,22 @@ Database: `bvelt-radar-db` (D1). Queries were SELECT/PRAGMA only.
 - No production outreach, email, Telegram notifications, webhook replay, queue enqueue, or deploy.
 - No test runner was available through the connected GitHub/Cloudflare tools; test files were inspected but not executed.
 - No functional code fixes have been applied.
+
+
+## 6. BEM Tenant storage cross-check
+A read-only query against Bvelt's `BEM_DB` and Radar's `RADAR_DB` confirmed:
+- Radar `tenant_observation_events`: 0 rows, 0 tenants.
+- Bvelt `radar_tenant_observations`: 0 rows, 0 tenants.
+- Bvelt `radar_tenant_observation_events`: 0 rows, 0 tenants.
+
+The dedicated ingest endpoint and exact application-level acknowledgement exist in code, but no Tenant sync has been recorded in production. This is consistent with the absence of a valid canonical Tenant profile in `tenant_config`. Do not mark the pipeline E2E complete.
+
+## 7. Current main-code safeguards and UI contract gaps
+- `startProspectingRun` now normalizes target arrays, discards non-string/blank city/trade values, rejects incomplete city+trade pairs and returns `no_buyer_segments`/ `no_targets` before enqueueing. The historical 2026-11-09 failure is a regression fixture, not a current queue backlog.
+- The Bvelt UI activity trigger treats `search.success === true` as accepted but does not require `search.sync.ok === true`; Radar can return a successful discovery response with a failed/skipped nested BEM sync. Keep “Radar discovery started” separate from “BEM synchronized”.
+- Bvelt `fetchRadarTenantLeads` currently returns `[]` on auth, upstream, malformed response and network failures. UI must distinguish error from legitimate zero results and offer a retry.
+- The BEM endpoint returns an exact accepted-count ACK but has no separate authenticated GET receipt/read-back path for the Tenant batch. A staging round-trip is still required.
+
+## 8. Main references and limits
+- This document is a read-only QA record, not a new roadmap or permission to mutate production.
+- Current active Worker version/traffic must be rechecked against Cloudflare deployments before release acceptance; a prior deployment note in this document is historical and must not override live metadata.
