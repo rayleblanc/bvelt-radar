@@ -292,7 +292,22 @@ tests.push({
     const approved = resolveProspectContactability({ status: "approved", email: "owner@northstarplumbing.com" });
     assert(approved.send_authorized && approved.send_state === "authorized", "An explicitly approved prospect with a usable recipient must be marked authorized");
     const sent = resolveProspectContactability({ status: "sent", email: "owner@northstarplumbing.com" });
-    assert(!sent.send_authorized && !sent.manual_email_available && sent.send_state === "confirmed", "A provider-confirmed send must not reappear as a fresh manual email action");
+    assert(!sent.send_authorized && !sent.manual_email_available && sent.send_state === "confirmed", "A provider-confirmed send without contact history must not appear as a fresh manual action");
+    const activeCooldown = resolveProspectContactability({ email: "owner@northstarplumbing.com", status: "qualified", cooldown_until: "2099-01-01T00:00:00.000Z" });
+    assert(!activeCooldown.manual_email_available, "A stored recipient cooldown must hide the manual action in the UI");
+    const touchCap = resolveProspectContactability({
+      email: "owner@northstarplumbing.com", status: "sent", last_contact_at: "2026-11-20T12:00:00.000Z",
+      email_touch_count: 2, idempotency_touch_count: 2,
+      email_last_send_at: "2026-11-20T12:00:00.000Z", idempotency_last_send_at: "2026-11-20T12:00:00.000Z"
+    });
+    assert(!touchCap.manual_email_available, "The UI must not mark a prospect READY after the two-touch cap");
+    const eligibleFollowupDate = new Date(Date.now() - 25 * 86400000).toISOString();
+    const eligibleFollowup = resolveProspectContactability({
+      email: "owner@northstarplumbing.com", status: "sent", last_contact_at: eligibleFollowupDate,
+      email_touch_count: 1, idempotency_touch_count: 1,
+      email_last_send_at: eligibleFollowupDate, idempotency_last_send_at: eligibleFollowupDate
+    });
+    assert(eligibleFollowup.manual_email_available && eligibleFollowup.send_state === "owner_review", "A single eligible follow-up may become owner-reviewable after the cadence window");
     const notified = resolveProspectContactability({ status: "notified", outcome: "whatsapp_manual_ready", email: "owner@northstarplumbing.com", phone: "+1 416 234 5678", signals_json: JSON.stringify({ is_email_validated: false }) });
     assert(!shouldUseManualWhatsAppFallback("owner@northstarplumbing.com", "+1 416 234 5678", {}), "A phone number must not force WhatsApp to become the primary fallback when a usable email also exists");
     assert(notified.manual_email_available && !notified.send_authorized && notified.channels.email && notified.channels.whatsapp_direct, "An unverified but syntactically valid email must remain available for explicit owner review alongside phone/WhatsApp");
@@ -3628,34 +3643,72 @@ tests.push({
   }
 });
 tests.push({
-  name: "Founder manual email bypasses soft score and cadence gates but not in-flight sends",
+  name: "Founder manual email bypasses soft scoring but never recipient cadence or safety gates",
   run: async () => {
-    const dbWith = (pending: any = null) => ({
+    const now = Date.parse("2026-11-29T12:00:00.000Z");
+    const sixDaysAgo = new Date(now - 6 * 86400000).toISOString();
+    const oneDayAgo = new Date(now - 86400000).toISOString();
+    const dbWith = (options: any = {}) => ({
       prepare: (sql: string) => ({
         bind: (..._args: any[]) => ({
           first: async () => sql.includes("email_dispatch_logs")
-            ? { touch_count: 4 }
-            : sql.includes("outreach_idempotency") && sql.includes("SELECT status")
-              ? pending
-              : { touch_count: 5 }
+            ? { touch_count: options.historyCount ?? 0, last_send_at: options.historyLastSendAt ?? null }
+            : sql.includes("SELECT status")
+              ? options.pending ?? null
+              : { touch_count: options.idempotencyCount ?? 0, last_send_at: options.idempotencyLastSendAt ?? null }
         })
       })
     }) as any;
-    const eligible = await getFounderManualEmailEligibility(dbWith(), {
-      id: "manual-owner-1", status: "sent", last_contact_at: "2020-01-01T00:00:00Z",
-      cooldown_until: "2099-01-01T00:00:00Z"
-    });
-    assert(eligible.allowed === true && eligible.nextTouch === 6,
-      "Explicit Founder action must bypass soft two-touch and cooldown limits");
-    const blocked = await getFounderManualEmailEligibility(dbWith({ status: "reserved" }), {
-      id: "manual-owner-2", status: "new"
-    });
-    assert(blocked.allowed === false && blocked.reason === "outreach_reserved_pending",
+
+    const newProspect = await getFounderManualEmailEligibility(dbWith(), {
+      id: "manual-new", mode: "founder", status: "qualified"
+    }, now);
+    assert(newProspect.allowed && newProspect.nextTouch === 1,
+      "A new owner-reviewed prospect may bypass soft scoring without bypassing cadence");
+
+    const eligibleFollowup = await getFounderManualEmailEligibility(dbWith({
+      historyCount: 1, idempotencyCount: 1, historyLastSendAt: sixDaysAgo, idempotencyLastSendAt: sixDaysAgo
+    }), {
+      id: "manual-followup", mode: "founder", status: "sent", last_contact_at: sixDaysAgo
+    }, now);
+    assert(eligibleFollowup.allowed && eligibleFollowup.nextTouch === 2,
+      "One follow-up is allowed only after the minimum contact interval");
+
+    const cooldown = await getFounderManualEmailEligibility(dbWith({
+      historyCount: 1, idempotencyCount: 1, historyLastSendAt: sixDaysAgo, idempotencyLastSendAt: sixDaysAgo
+    }), {
+      id: "manual-cooldown", mode: "founder", status: "sent", last_contact_at: sixDaysAgo,
+      cooldown_until: new Date(now + 30 * 86400000).toISOString()
+    }, now);
+    assert(!cooldown.allowed && cooldown.reason === "cooldown_active",
+      "Explicit Founder action must never bypass a stored recipient cooldown");
+
+    const touchCap = await getFounderManualEmailEligibility(dbWith({
+      historyCount: 2, idempotencyCount: 2, historyLastSendAt: sixDaysAgo, idempotencyLastSendAt: sixDaysAgo
+    }), {
+      id: "manual-touch-cap", mode: "founder", status: "sent", last_contact_at: sixDaysAgo
+    }, now);
+    assert(!touchCap.allowed && touchCap.reason === "two_touch_cap_reached",
+      "Explicit Founder action must never bypass the two-touch cap");
+
+    const recent = await getFounderManualEmailEligibility(dbWith({
+      historyCount: 1, idempotencyCount: 1, historyLastSendAt: oneDayAgo, idempotencyLastSendAt: oneDayAgo
+    }), {
+      id: "manual-recent", mode: "founder", status: "sent", last_contact_at: oneDayAgo
+    }, now);
+    assert(!recent.allowed && recent.reason === "five_day_contact_cooldown",
+      "A recent send remains blocked even if no cooldown timestamp is present");
+
+    const pending = await getFounderManualEmailEligibility(dbWith({ pending: { status: "reserved" } }), {
+      id: "manual-pending", mode: "founder", status: "new"
+    }, now);
+    assert(!pending.allowed && pending.reason === "outreach_reserved_pending",
       "An in-flight/ambiguous dispatch must remain protected from duplicate sends");
+
     const replied = await getFounderManualEmailEligibility(dbWith(), {
-      id: "manual-owner-3", status: "new", last_reply_content: "Please contact me next month"
-    });
-    assert(replied.allowed === false && replied.reason === "terminal_contact_state",
+      id: "manual-replied", mode: "founder", status: "replied", last_reply_content: "Please contact me next month"
+    }, now);
+    assert(!replied.allowed && replied.reason === "terminal_contact_state",
       "A prospect who has replied must not be treated as a cold manual lead");
   }
 });
