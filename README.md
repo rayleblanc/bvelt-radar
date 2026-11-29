@@ -130,11 +130,9 @@ Some ideas from earlier strategy notes were rejected rather than blindly added:
 3. **Workers AI fallback** — enabled after Groq and paid-tier Gemini, using the active GLM-4.7 Flash model; the daily free Neurons allocation is enforced by Cloudflare.
 4. **Vectorize as a mandatory dependency** — not forced into deployment because it would require provisioning an external Vectorize index. Current deterministic D1 dedup remains the fail-safe.
 
-## GitHub Actions credential migration
+## Optional research sidecar
 
-The Worker dispatch code reads **only** `GITHUB_ACTIONS_TOKEN_SECRET`, configured as an encrypted Cloudflare Worker Secret with the minimum repository Actions permission required. The legacy `GITHUB_ACTIONS_TOKEN` plaintext variable is deliberately ignored and cannot authorize dispatch. If the dedicated secret is absent, Scrapling dispatch fails closed and the health diagnostics report the sidecar as not ready.
-
-Operational cleanup remains required: provision the dedicated Worker Secret, verify `github_token_secret_present=true`, rotate/revoke the old GitHub token, and remove the legacy plaintext variable from Cloudflare. Do not read, print, log, or place either token in Wrangler vars, source code, logs, or chat. Secret rotation and binding changes require explicit operator approval.
+Scrapling is an optional manual/external enrichment path. It is not dispatched by the Worker and is not required for core discovery, Tenant, Queue, cron, ingestion, or release. GitHub Actions credentials are not a runtime dependency. Do not configure or restore a GitHub PAT in Worker variables/secrets for product operation. If a separately approved sidecar runner is used, it must authenticate through its own scoped mechanism and remain isolated from the core release path.
 
 ## AI provider policy (2026-11-17)
 
