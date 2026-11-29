@@ -1,6 +1,6 @@
 declare const process: any;
 
-import worker, { resolveAICopyLanguage, resolveProspectsPageLimit, decodeProspectsCursor, encodeProspectsCursor, getPriorityTargets, calculateMultiFactorScore, buildLegalFooter, formatProspectTelegramMessage, expandTenantIcp, ensureResearchSchema, associateResearchCandidate, pushMarketObservationsToBem, resolveTenantAuthContext, isAuthorized, tenantBuyerNameFits, isNonBusinessEntity, expandFounderDiscoveryNiches, checkTradeCoherence, resolveOutreachTouchCount, shouldSendFounderFollowUp, buildOutreachIdempotencyKey, notifyOnce, isVerifiedDeliverableEmail, evaluateFounderOutreachEligibility, buildTechnicalAuditSnapshot, isEmailValidatedForOutreach, isCompletePostalAddress, sendTelegramWithRetry, extractEmailAddress, evaluateResearchEvidenceQuality, classifyReplyText, getTelegramApprovalFeedback, getManualSendPreflightError, getFounderManualEmailEligibility, getLegacyFounderContactabilityScoreAdjustment, hasAIGenerationProvider, WORKERS_AI_FALLBACK_MODEL, extractWorkersAiText, resolveProspectContactability, buildProspectEvidenceContext, buildScheduledRunId, getCurrentDaySenderCount, normalizeWhatsAppPhone, extractPhoneDigits, hasUsableContactChannel, hasEnrichableContactData, buildWhatsAppClickToChatUrl, buildWhatsAppOutreachBody, shouldUseManualWhatsAppFallback, isDiscoveryInfrastructureFailure, resolveDiscoveryCompletionStatus, hasConfirmedWhatsAppOptIn, isValidWhatsAppConsentEvidenceRef, isOutreachPauseBlocking, isFounderManualDispatch, normalizeGeneratedMessage, selectHunterDomainEmail, classifyHunterHttpFailure, classifyHunterNetworkFailure, recordRunFinalization, resolveGeoapifyProfile, ensureLegalFooter, normalizeRadarTargetStrings } from './worker';
+import worker, { resolveAICopyLanguage, resolveProspectsPageLimit, decodeProspectsCursor, encodeProspectsCursor, getPriorityTargets, calculateMultiFactorScore, buildLegalFooter, formatProspectTelegramMessage, expandTenantIcp, ensureResearchSchema, associateResearchCandidate, pushMarketObservationsToBem, resolveTenantAuthContext, isAuthorized, tenantBuyerNameFits, isNonBusinessEntity, expandFounderDiscoveryNiches, checkTradeCoherence, resolveOutreachTouchCount, shouldSendFounderFollowUp, buildOutreachIdempotencyKey, notifyOnce, isVerifiedDeliverableEmail, evaluateFounderOutreachEligibility, buildTechnicalAuditSnapshot, isEmailValidatedForOutreach, isCompletePostalAddress, sendTelegramWithRetry, extractEmailAddress, evaluateResearchEvidenceQuality, classifyReplyText, getTelegramApprovalFeedback, getManualSendPreflightError, getFounderManualEmailEligibility, getLegacyFounderContactabilityScoreAdjustment, isFounderAutoOutreachEnabled, hasAIGenerationProvider, WORKERS_AI_FALLBACK_MODEL, extractWorkersAiText, resolveProspectContactability, buildProspectEvidenceContext, buildScheduledRunId, getCurrentDaySenderCount, normalizeWhatsAppPhone, extractPhoneDigits, hasUsableContactChannel, hasEnrichableContactData, buildWhatsAppClickToChatUrl, buildWhatsAppOutreachBody, shouldUseManualWhatsAppFallback, isDiscoveryInfrastructureFailure, resolveDiscoveryCompletionStatus, hasConfirmedWhatsAppOptIn, isValidWhatsAppConsentEvidenceRef, isOutreachPauseBlocking, isFounderManualDispatch, normalizeGeneratedMessage, selectHunterDomainEmail, classifyHunterHttpFailure, classifyHunterNetworkFailure, recordRunFinalization, resolveGeoapifyProfile, ensureLegalFooter, normalizeRadarTargetStrings } from './worker';
 import { DEFAULT_FOUNDER_MISSION, MissionConfig } from './worker';
 import { buildResendIdempotencyKey, buildBrandedEmailHtml, resolveBveltSender, inspectOutboundEmailAuth, normalizeOutreachBody, buildListUnsubscribeHeader, dispatchEmail } from './emailDispatcher';
 import { fetchPermitContractors } from './permitSources';
@@ -31,6 +31,18 @@ tests.push({
     );
     assert(JSON.stringify(normalizeRadarTargetStrings(null)) === "[]", "Null targets must normalize to an empty list");
     assert(JSON.stringify(normalizeRadarTargetStrings({ trades: ["plumbing"] })) === "[]", "Non-array targets must normalize to an empty list");
+  }
+});
+
+tests.push({
+  name: "Founder autonomous outreach defaults fail-closed unless explicitly enabled",
+  run: () => {
+    assert(isFounderAutoOutreachEnabled(undefined) === false, "Missing binding must keep autonomous outreach disabled");
+    assert(isFounderAutoOutreachEnabled("") === false, "Empty binding must keep autonomous outreach disabled");
+    assert(isFounderAutoOutreachEnabled("false") === false, "Explicit false must keep autonomous outreach disabled");
+    assert(isFounderAutoOutreachEnabled("true") === true, "Only explicit true may enable autonomous outreach");
+    assert(isFounderAutoOutreachEnabled("1") === true, "Explicit numeric opt-in remains supported");
+    assert(isFounderAutoOutreachEnabled("yes") === true, "Explicit yes opt-in remains supported");
   }
 });
 
