@@ -275,3 +275,13 @@ Read-only aggregate of 31 Founder `whatsapp_manual_ready` records:
 - 0/31 have explicit `manual_contact.opt_in.status='confirmed'` and 0/31 have a verifiable opt-in evidence reference.
 - The active `recordManualWhatsAppSent` handler requires confirmed account plus explicit opt-in timestamp/source/evidence reference before recording a send.
 **Decision:** do not describe these as 31 WhatsApp-authorized leads. They are phone-formatted manual drafts requiring number verification and recipient consent. No WhatsApp links were opened and no messages were sent.
+
+
+## 22. Founder email jurisdiction policy is classified but not enforced — 2026-11-29
+**Severity:** P1 immediate outbound safety gate.
+- `resolveFounderEmailPolicy()` returns `CONSENT_REQUIRED` for Canada/Australia/NZ without a documented lawful basis + public source + role relevance, `OWNER_REVIEW` for unconfirmed UK subscriber type and `POLICY_UNKNOWN` for unknown country.
+- `getManualSendPreflightError()` does not invoke this helper and explicitly says jurisdiction scoring/review is not a UI kill switch.
+- `handleDecision()` stores the computed `email_policy` only in the `message_send_authorized` event metadata; it does not stop dispatch.
+- Read-only D1 aggregate: 6 Founder prospects with `CONSENT_REQUIRED` and 9 with `POLICY_UNKNOWN` currently have status `delivered`; 17 `SEND_ALLOWED` are delivered and 16 `SEND_ALLOWED` are bounced. No names, IDs or recipient addresses were read.
+- Founder actionable cohort: 41 rows; 0 have recorded lawful basis, 0 role relevance and 0 corporate recipient type; 16 have some public email source. Four actionable rows infer Canada from province suffixes.
+**Decision:** the policy helper is not an enforcement control. Do not dispatch further email while `CONSENT_REQUIRED`, `OWNER_REVIEW` or `POLICY_UNKNOWN` can reach the provider. Add server-side fail-closed gate and route-level tests for US, CA, UK, AU/NZ and unknown country. Preserve existing suppressions and do not retry historic messages.
