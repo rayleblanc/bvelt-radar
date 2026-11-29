@@ -19,10 +19,10 @@ FOUNDER_AUTO_OUTREACH = "false" # Founder prospecting remains manual until expli
 # - BVELT_TENANT_INGEST_KEY (tenant observation push)
 # - RADAR_SIDECAR_CALLBACK_KEY (optional manual/external sidecar only)
 
-# Run the complete release gate before Wrangler bundles/deploys the Worker.
-# GitHub Actions and the optional manual sidecar are not runtime dependencies.
+# Wrangler pre-build creates the frontend assets. Cloudflare Workers Builds runs
+# the complete npm run verify:release gate before invoking the deploy command.
 [build]
-command = "npm run verify:release"
+command = "npm run build"
 
 [assets]
 directory = "./dist"
