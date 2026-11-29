@@ -292,3 +292,12 @@ Read-only aggregate of 31 Founder `whatsapp_manual_ready` records:
 - The gap is specifically the manual Founder dispatch path: \`handleDecision()\` calls \`getManualSendPreflightError()\`, which does not apply \`resolveFounderEmailPolicy()\`; the result is recorded only as event metadata.
 - The 6 \`CONSENT_REQUIRED\` and 9 \`POLICY_UNKNOWN\` delivered records found above have \`message_send_authorized\` events and belong to the manual authorization path; they are not attributed to autonomous dispatch.
 - Corrected action: block manual Founder email for \`CONSENT_REQUIRED\`, \`OWNER_REVIEW\` and \`POLICY_UNKNOWN\` until the same fail-closed jurisdiction gate is applied and route tests pass. Do not describe the autonomous path as missing this specific check.
+
+
+### Policy-intent correction — manual owner attestation is a documented exception
+Current AGENTS.md sections 15–16 intentionally distinguish owner-approved manual email from autonomous outreach:
+- Manual Founder dispatch may proceed after explicit owner action even if the autonomous jurisdiction classifier returns OWNER_REVIEW, CONSENT_REQUIRED or POLICY_UNKNOWN.
+- The UI currently asks the owner to confirm a valid basis and no opt-out, but does not persist a structured basis type, source, evidence reference or jurisdiction-specific rationale.
+- The 6 CONSENT_REQUIRED and 9 POLICY_UNKNOWN delivered records are not proof of unlawful sending; they show manual owner actions under this documented exception.
+- This remains a P1 auditability gap before scaling outbound. Improve the confirmation into a structured, timestamped owner declaration with lawful-basis category and evidence/source reference; if the owner cannot supply a basis, keep the contact in review.
+- Autonomous outreach remains correctly gated by SEND_ALLOWED. Do not remove that gate or silently change the manual policy without updating AGENTS.md and its tests.
