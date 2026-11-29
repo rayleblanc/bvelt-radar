@@ -382,3 +382,10 @@ A stale inline comment near `getFounderManualEmailEligibility()` still claims ma
 - The visible Abstract API 401, BizData timeouts, London/Melbourne zero-discovery and skip-markSearched events belong to earlier version(s), not active #361. The zero-cache guard explicitly preserved market retry eligibility on infrastructure/ambiguous empty results.
 - Exact-SHA code gate for `50db7091bede05952c5e3e306ec439d3796405bd` passed: custom Radar suite all passed, Node 59/59, TypeScript/Vite passed; version #361 is active. Deployment metadata alone does not expose Git SHA.
 - Founder automation remains disabled and all manual Founder safety gates remain in force. No production writes, outreach, email, Telegram, WhatsApp, queue dispatch or D1 mutations were performed.
+
+## 34. Superseding live Tenant / Resend state — 2026-11-29 20:00 UTC
+- RADAR_DB read-only: tenant_config has 2 rows, both contract_version=0, verification_state=UNKNOWN, realm TENANT, no profile/location/source provenance. tenant_refresh_log has 0 rows. radar_bem_sync_state has Founder scope only. Tenant E2E is not certified.
+- Queue last 7 days: 1,175 completed, 5 completed_source_degraded, 11 completed_zero_prospects. Source degradation remains distinct from true zero-prospect completion.
+- Resend metrics 15–29 Nov: 58 sent, 39 delivered, 19 bounced (16 permanent, 3 transient), 20 delayed, no complaints or failed sends; bounce rate 32.76%. Recent exact seven-day window 14/14 delivered with zero bounce/delay/complaint/failure. D1 dispatch ledger independently reconciles 14 unique message IDs, all delivered.
+- Webhook history: 85 events, all event delivery statuses success. No replay, send, retry or dispatch was triggered by QA.
+- Active Radar #361 bindings verified: FOUNDER_AUTO_OUTREACH=false, GEMINI_PAID_TIER_CONFIRMED=false, GITHUB_ACTIONS_TOKEN empty.
