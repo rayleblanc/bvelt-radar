@@ -341,7 +341,7 @@ tests.push({
     const notified = resolveProspectContactability({ status: "notified", outcome: "whatsapp_manual_ready", country_code: "US", email: "owner@northstarplumbing.com", phone: "+1 416 234 5678", signals_json: JSON.stringify({ is_email_validated: false }) });
     assert(!shouldUseManualWhatsAppFallback("owner@northstarplumbing.com", "+1 416 234 5678", {}), "A phone number must not force WhatsApp to become the primary fallback when a usable email also exists");
     assert(notified.manual_email_available && !notified.send_authorized && notified.channels.email && notified.channels.whatsapp_direct, "An unverified but syntactically valid email must remain available for explicit owner review alongside phone/WhatsApp");
-    const heldEmail = resolveProspectContactability({ status: "hold", email: "owner@northstarplumbing.com" });
+    const heldEmail = resolveProspectContactability({ status: "hold", email: "owner@northstarplumbing.com", country_code: "US" });
     assert(heldEmail.manual_email_available && !heldEmail.send_authorized, "Recoverable hold states must not hide a valid email from owner review");
     const webOnly = resolveProspectContactability({ website: "https://northstarplumbing.com" });
     assert(webOnly.channels.website && !webOnly.contact_available && !webOnly.channels.email && !webOnly.channels.phone, "A website is research context, not a message recipient");
