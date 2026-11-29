@@ -1,6 +1,6 @@
 declare const process: any;
 
-import worker, { resolveAICopyLanguage, resolveProspectsPageLimit, decodeProspectsCursor, encodeProspectsCursor, getPriorityTargets, calculateMultiFactorScore, buildLegalFooter, formatProspectTelegramMessage, expandTenantIcp, ensureResearchSchema, associateResearchCandidate, pushMarketObservationsToBem, resolveTenantAuthContext, isAuthorized, tenantBuyerNameFits, isNonBusinessEntity, expandFounderDiscoveryNiches, checkTradeCoherence, resolveOutreachTouchCount, shouldSendFounderFollowUp, buildOutreachIdempotencyKey, notifyOnce, isVerifiedDeliverableEmail, evaluateFounderOutreachEligibility, buildTechnicalAuditSnapshot, isEmailValidatedForOutreach, isCompletePostalAddress, sendTelegramWithRetry, extractEmailAddress, evaluateResearchEvidenceQuality, classifyReplyText, getTelegramApprovalFeedback, getManualSendPreflightError, getFounderManualEmailEligibility, getLegacyFounderContactabilityScoreAdjustment, isFounderAutoOutreachEnabled, hasAIGenerationProvider, WORKERS_AI_FALLBACK_MODEL, extractWorkersAiText, resolveProspectContactability, buildProspectEvidenceContext, buildScheduledRunId, getCurrentDaySenderCount, normalizeWhatsAppPhone, extractPhoneDigits, hasUsableContactChannel, hasEnrichableContactData, buildWhatsAppClickToChatUrl, buildWhatsAppOutreachBody, shouldUseManualWhatsAppFallback, isDiscoveryInfrastructureFailure, resolveDiscoveryCompletionStatus, hasConfirmedWhatsAppOptIn, isValidWhatsAppConsentEvidenceRef, isOutreachPauseBlocking, isFounderManualDispatch, normalizeGeneratedMessage, selectHunterDomainEmail, classifyHunterHttpFailure, classifyHunterNetworkFailure, recordRunFinalization, resolveGeoapifyProfile, ensureLegalFooter, normalizeRadarTargetStrings } from './worker';
+import worker, { resolveAICopyLanguage, resolveProspectsPageLimit, decodeProspectsCursor, encodeProspectsCursor, getPriorityTargets, calculateMultiFactorScore, buildLegalFooter, formatProspectTelegramMessage, expandTenantIcp, ensureResearchSchema, associateResearchCandidate, pushMarketObservationsToBem, resolveTenantAuthContext, isAuthorized, tenantBuyerNameFits, isNonBusinessEntity, expandFounderDiscoveryNiches, checkTradeCoherence, resolveOutreachTouchCount, shouldSendFounderFollowUp, buildOutreachIdempotencyKey, notifyOnce, isVerifiedDeliverableEmail, evaluateFounderOutreachEligibility, buildTechnicalAuditSnapshot, isEmailValidatedForOutreach, isCompletePostalAddress, sendTelegramWithRetry, extractEmailAddress, evaluateResearchEvidenceQuality, classifyReplyText, getTelegramApprovalFeedback, getManualSendPreflightError, getFounderManualEmailEligibility, getLegacyFounderContactabilityScoreAdjustment, checkSenderGovernor, isFounderAutoOutreachEnabled, hasAIGenerationProvider, WORKERS_AI_FALLBACK_MODEL, extractWorkersAiText, resolveProspectContactability, buildProspectEvidenceContext, buildScheduledRunId, getCurrentDaySenderCount, normalizeWhatsAppPhone, extractPhoneDigits, hasUsableContactChannel, hasEnrichableContactData, buildWhatsAppClickToChatUrl, buildWhatsAppOutreachBody, shouldUseManualWhatsAppFallback, isDiscoveryInfrastructureFailure, resolveDiscoveryCompletionStatus, hasConfirmedWhatsAppOptIn, isValidWhatsAppConsentEvidenceRef, isOutreachPauseBlocking, isFounderManualDispatch, normalizeGeneratedMessage, selectHunterDomainEmail, classifyHunterHttpFailure, classifyHunterNetworkFailure, recordRunFinalization, resolveGeoapifyProfile, ensureLegalFooter, normalizeRadarTargetStrings } from './worker';
 import { DEFAULT_FOUNDER_MISSION, MissionConfig } from './worker';
 import { buildResendIdempotencyKey, buildBrandedEmailHtml, resolveBveltSender, inspectOutboundEmailAuth, normalizeOutreachBody, buildListUnsubscribeHeader, dispatchEmail } from './emailDispatcher';
 import { fetchPermitContractors } from './permitSources';
@@ -3636,7 +3636,7 @@ async function runTests() {
   }
 }
 
-runTests();
+
 tests.push({
   name: "Founder scoring gives published business email full contact-path value",
   run: () => {
@@ -3768,3 +3768,50 @@ tests.push({
       "Rows without a contact path receive no artificial score increase");
   }
 });
+
+
+tests.push({
+  name: "Sender Governor excludes transient delivery delays from the hard-bounce rate",
+  run: async () => {
+    const today = new Date().toISOString().split("T")[0];
+    const state = {
+      id: "global_governor",
+      daily_limit: 8,
+      sends_today: 0,
+      bounces_today: 0,
+      complaints_today: 0,
+      unsubscribes_today: 0,
+      last_reset_day: today,
+      status: "active",
+      reason: "Existing conservative policy"
+    };
+    let bounceQuery = "";
+    const db = {
+      prepare: (sql: string) => ({
+        first: async () => {
+          if (sql.includes("SELECT * FROM sender_governor_state")) return state;
+          if (sql.includes("COUNT(DISTINCT message_id)")) {
+            bounceQuery = sql;
+            return { attempts: 20, bounces: 0, complaints: 0 };
+          }
+          return null;
+        },
+        bind: (..._args: any[]) => ({
+          run: async () => ({ meta: { changes: 1 } }),
+          first: async () => null
+        })
+      })
+    } as any;
+
+    const result = await checkSenderGovernor({ RADAR_DB: db } as any);
+    assert(bounceQuery.includes("lower(status) = 'bounced'"),
+      "Only permanent bounced status must contribute to the hard-bounce numerator");
+    assert(!bounceQuery.includes("lower(status) IN ('bounced','delayed')"),
+      "Transient delayed status must not be counted as a hard bounce");
+    assert(result.allowed && result.daily_limit === 8,
+      "Delayed events alone must not throttle the sender governor");
+  }
+});
+
+// Keep the runner last: every test must be registered before execution.
+runTests();
