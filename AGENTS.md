@@ -296,3 +296,12 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - Regression coverage: US allowed; Canada blocked without basis/source/role evidence; documented Canada allowed; UK corporate allowed; UK unknown subscriber and unknown jurisdiction blocked.
 - This intentionally supersedes the earlier manual-jurisdiction exception described in section 18 and the policy-intent correction in the runtime audit. Owner approval cannot substitute for lawful basis or consent.
 - Exact main SHA `a57151cf711bee9f733a2988efcd11150c30898f` has a Cloudflare Build queued. Latest observed production deployment is Worker version #360 (`9e5a0b1f-617b-405d-a13f-dcb1c852ec3d`, 17:41 UTC); metadata exposes no Git SHA, so it cannot be attributed to this change. Do not claim the new guards are deployed until the exact-SHA build and deployment are confirmed.
+
+
+## 26. Latest QA release checkpoint — 2026-11-29 18:10 UTC
+- This checkpoint supersedes the stale exact-SHA build reference in section 25; the jurisdiction policy and its tests remain unchanged.
+- Current main SHA: `57d025644ee3515d3d002c0fee79fcba44bb2912`.
+- Cloudflare Workers Build: `26d3bf67-80b2-41d3-a977-22e997b960ad`, exact current SHA, QUEUED at last read. Command: `npm run verify:release`. No test/build logs beyond initialization were available.
+- Active production deployment remains version `9e5a0b1f-617b-405d-a13f-dcb1c852ec3d` at 100%; no exact-SHA deployment proof. Do not send Founder email while the new manual jurisdiction gate is not proven live.
+- Generated email subject fix is in main: `normalizeGeneratedMessage` strips repeated Re:/Fwd: prefixes, the queue applies normalization before dispatch, and regression tests exercise the real function. Release gate pending.
+- No outbound messages, D1 writes, suppression changes, secrets or production dispatches were performed during this QA pass.
