@@ -285,3 +285,10 @@ Read-only aggregate of 31 Founder `whatsapp_manual_ready` records:
 - Read-only D1 aggregate: 6 Founder prospects with `CONSENT_REQUIRED` and 9 with `POLICY_UNKNOWN` currently have status `delivered`; 17 `SEND_ALLOWED` are delivered and 16 `SEND_ALLOWED` are bounced. No names, IDs or recipient addresses were read.
 - Founder actionable cohort: 41 rows; 0 have recorded lawful basis, 0 role relevance and 0 corporate recipient type; 16 have some public email source. Four actionable rows infer Canada from province suffixes.
 **Decision:** the policy helper is not an enforcement control. Do not dispatch further email while `CONSENT_REQUIRED`, `OWNER_REVIEW` or `POLICY_UNKNOWN` can reach the provider. Add server-side fail-closed gate and route-level tests for US, CA, UK, AU/NZ and unknown country. Preserve existing suppressions and do not retry historic messages.
+
+
+### Scope correction — autonomous gate vs manual Founder dispatch
+- The autonomous outreach path does require \`emailTrustPolicy.status === "SEND_ALLOWED"\` in the \`isAutoOutreachEnabled\` predicate.
+- The gap is specifically the manual Founder dispatch path: \`handleDecision()\` calls \`getManualSendPreflightError()\`, which does not apply \`resolveFounderEmailPolicy()\`; the result is recorded only as event metadata.
+- The 6 \`CONSENT_REQUIRED\` and 9 \`POLICY_UNKNOWN\` delivered records found above have \`message_send_authorized\` events and belong to the manual authorization path; they are not attributed to autonomous dispatch.
+- Corrected action: block manual Founder email for \`CONSENT_REQUIRED\`, \`OWNER_REVIEW\` and \`POLICY_UNKNOWN\` until the same fail-closed jurisdiction gate is applied and route tests pass. Do not describe the autonomous path as missing this specific check.
