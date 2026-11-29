@@ -305,3 +305,11 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - Active production deployment remains version `9e5a0b1f-617b-405d-a13f-dcb1c852ec3d` at 100%; no exact-SHA deployment proof. Do not send Founder email while the new manual jurisdiction gate is not proven live.
 - Generated email subject fix is in main: `normalizeGeneratedMessage` strips repeated Re:/Fwd: prefixes, the queue applies normalization before dispatch, and regression tests exercise the real function. Release gate pending.
 - No outbound messages, D1 writes, suppression changes, secrets or production dispatches were performed during this QA pass.
+
+
+## 27. Sender Governor and test-runner correction — 2026-11-29
+- Current main fixes the 14-day hard-bounce numerator to count only `bounced`; `delayed` remains a transient send attempt and must not inflate the hard-bounce rate.
+- The Radar test harness now calls `runTests()` only after all test registrations. Do not place test definitions after the runner invocation.
+- Regression coverage verifies a high delayed count with zero hard bounces does not throttle the Sender Governor.
+- Commits: `aa090962dbc8e58aaefea1f5c73aeead5385d119`, `1ba5a871c2f4dbcbcc5ff8332b642cea15ef4746`.
+- Exact-SHA build `aaf30bf3-b518-4205-8dc6-92b1b4f62964` is queued; production still runs `9e5a0b1f-617b-405d-a13f-dcb1c852ec3d`. Do not consider the fixes live until build/test/deploy read-back succeeds.
