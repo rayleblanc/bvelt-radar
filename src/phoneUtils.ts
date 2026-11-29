@@ -27,12 +27,12 @@ const PHONE_INTERNATIONAL_PREFIXES = [...new Set(Object.values(PHONE_COUNTRY_COD
 
 function resolvePhoneCountryCode(countryHint: string): string | null {
   const raw = String(countryHint || "").trim().toUpperCase();
-  const key = raw.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^A-Z]/g, "");
+  const key = raw.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Z]/g, "");
   if (key && PHONE_COUNTRY_CODES[key]) return PHONE_COUNTRY_CODES[key];
   const aliases = Object.keys(PHONE_COUNTRY_CODES).sort((a, b) => b.length - a.length);
   const embedded = aliases.find(alias => key.includes(alias));
   if (embedded) return PHONE_COUNTRY_CODES[embedded];
-  const tokens = raw.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toUpperCase().split(/[^A-Z]+/).filter(Boolean);
+  const tokens = raw.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().split(/[^A-Z]+/).filter(Boolean);
   for (const token of tokens) {
     if (PHONE_COUNTRY_CODES[token]) return PHONE_COUNTRY_CODES[token];
   }
@@ -48,14 +48,14 @@ export function normalizePhoneE164(raw: unknown, defaultCountry: string = ""): s
   if (raw == null) return null;
   let value = String(raw).trim();
   if (!value) return null;
-  value = value.replace(/(?:ext\\.?|extension|x|#)\\s*\\d+\\s*$/i, "").trim();
+  value = value.replace(/(?:ext\.?|extension|x|#)\s*\d+\s*$/i, "").trim();
   const hasPlus = value.startsWith("+");
   const has00Prefix = value.startsWith("00");
-  let digits = value.replace(/\\D/g, "");
+  let digits = value.replace(/\D/g, "");
   if (has00Prefix) digits = digits.slice(2);
   if (!digits) return null;
 
-  const valid = (number: string) => /^[1-9]\\d{7,14}$/.test(number);
+  const valid = (number: string) => /^[1-9]\d{7,14}$/.test(number);
   if (hasPlus || has00Prefix) return valid(digits) ? `+${digits}` : null;
 
   const countryCode = resolvePhoneCountryCode(defaultCountry);
@@ -77,7 +77,7 @@ export function normalizePhoneE164(raw: unknown, defaultCountry: string = ""): s
     }
     if (countryCode === "1") {
       if (digits.length === 11 && digits.startsWith("1")) return valid(digits) ? `+${digits}` : null;
-      if (digits.length !== 10 || !/^[2-9]\\d{2}[2-9]\\d{6}$/.test(digits)) return null;
+      if (digits.length !== 10 || !/^[2-9]\d{2}[2-9]\d{6}$/.test(digits)) return null;
       return `+1${digits}`;
     }
     if (countryCode !== "39" && digits.startsWith("0")) digits = digits.slice(1);
