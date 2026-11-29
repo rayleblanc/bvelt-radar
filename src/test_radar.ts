@@ -338,7 +338,7 @@ tests.push({
       email_last_send_at: eligibleFollowupDate, idempotency_last_send_at: eligibleFollowupDate
     });
     assert(eligibleFollowup.manual_email_available && eligibleFollowup.send_state === "owner_review", "A single eligible follow-up may become owner-reviewable after the cadence window");
-    const notified = resolveProspectContactability({ status: "notified", outcome: "whatsapp_manual_ready", email: "owner@northstarplumbing.com", phone: "+1 416 234 5678", signals_json: JSON.stringify({ is_email_validated: false }) });
+    const notified = resolveProspectContactability({ status: "notified", outcome: "whatsapp_manual_ready", country_code: "US", email: "owner@northstarplumbing.com", phone: "+1 416 234 5678", signals_json: JSON.stringify({ is_email_validated: false }) });
     assert(!shouldUseManualWhatsAppFallback("owner@northstarplumbing.com", "+1 416 234 5678", {}), "A phone number must not force WhatsApp to become the primary fallback when a usable email also exists");
     assert(notified.manual_email_available && !notified.send_authorized && notified.channels.email && notified.channels.whatsapp_direct, "An unverified but syntactically valid email must remain available for explicit owner review alongside phone/WhatsApp");
     const heldEmail = resolveProspectContactability({ status: "hold", email: "owner@northstarplumbing.com" });
