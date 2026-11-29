@@ -332,7 +332,7 @@ Read-only telemetry query confirms five historical CPU-exhaustion responses in t
 - Tests cover US allowed; Canada blocked without lawful-basis/source/role evidence; documented Canada allowed; UK corporate allowed; UK unknown subscriber and unknown jurisdiction blocked.
 - `isFounderAutoOutreachEnabled()` now recognizes only explicit `true`, `1` or `yes`; missing/empty/false values disable autonomous dispatch. Production binding was read as `FOUNDER_AUTO_OUTREACH=false` and was not changed.
 - No outbound email was sent, replayed or retried during this QA pass. Existing suppression rows and historical dispatch records were not mutated.
-- Exact main SHA: `a57151cf711bee9f733a2988efcd11150c30898f`. Cloudflare build is queued; active production Worker remains on the earlier deployed version until the exact-SHA build and deployment succeed.
+- Exact main SHA: `a57151cf711bee9f733a2988efcd11150c30898f`. Cloudflare build is queued. Latest observed production deployment is Worker version #360 (`9e5a0b1f-617b-405d-a13f-dcb1c852ec3d`, 17:41 UTC); Cloudflare version metadata exposes no Git SHA, so it cannot be attributed to this main commit. The exact-SHA build/deploy remains required.
 - This supersedes the earlier “manual owner attestation exception” section above: owner approval may bypass soft score/ICP and the autonomous daily campaign quota only; it cannot override jurisdiction, lawful-basis or consent requirements.
 
 **Still open:** sender governor still counts `delayed` in its rolling bounce numerator; historical CPU-exhaustion burst from 2026-11-24 needs bounded synthetic reproduction; Resend↔D1 reconciliation remains incomplete. No bulk email or automatic outreach until these are resolved.
