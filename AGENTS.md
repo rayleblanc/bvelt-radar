@@ -330,3 +330,11 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - Current build `2a23f31b-4896-415f-b8e4-982af7d9cc62` for SHA `50db7091bede05952c5e3e306ec439d3796405bd` is RUNNING but has emitted no log beyond dependency cache restore / Python 3.12.16 installation. Continue polling this build ID; do not duplicate/retry until terminal outcome or confirmed cancellation.
 - Last 24h runtime warnings on deployed versions: Abstract API 401; BizData timeouts; Geoapify timeout/unsupported categories; Overpass zero discovery. Existing zero-cache behavior explicitly skips `markSearched` on infrastructure/ambiguous empty results, preventing false exhaustion. No error-level Radar events returned.
 - No deployment of this candidate, D1 mutation, outbound email, or prospect outreach until exact-SHA gate passes.
+
+
+## 31. Exact-SHA release gate passed — 2026-11-29 19:01 UTC
+- Commit `50db7091bede05952c5e3e306ec439d3796405bd` passed build `2a23f31b-4896-415f-b8e4-982af7d9cc62`: custom Radar suite all passed; Node test runner 59/59, 0 failed; TypeScript and Vite production build passed (1,660 modules).
+- Wrangler deploy completed. Cloudflare confirms version #361 `074e298d-7f88-48ee-84a4-a18be3d1030e`, deployment `b1fe6c4c-f3d9-4465-af06-b76c250ee352`, 100% traffic.
+- `FOUNDER_AUTO_OUTREACH=false` and `GEMINI_PAID_TIER_CONFIRMED=false` were verified in the deployed version bindings. Do not enable without separate owner approval.
+- Runtime warnings to investigate later: Abstract API 401, BizData/Geoapify timeouts, unsupported provider categories. Existing infrastructure zero-cache guard correctly avoids marking markets exhausted after infrastructure failures.
+- No D1 data writes, outbound email, outreach, billing, or secret changes were performed in this QA cycle.
