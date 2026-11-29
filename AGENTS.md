@@ -202,3 +202,12 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - Resend account metrics for 2026-11-15 through 2026-11-29: 58 sent, 39 delivered, 19 bounced (16 permanent, 3 transient), 20 delayed; account-level bounce rate 32.76%. The most recent four reviewed sends on 2026-11-29 were delivered; older batches on 2026-11-19 and 2026-11-22 include permanent bounces.
 - Radar governor snapshot separately reports a 14-day bounce rate of 11.1% and daily email cap 2. These metrics are not reconciled and must not be treated as interchangeable. Keep the 2/day cap; do not raise it or bulk-send until provider events, governor window and recipient hygiene are reconciled.
 - Continue owner-approved manual WhatsApp handoffs as a separate channel; never interpret wa.me links as account verification or delivery confirmation.
+
+
+## QA post-plan checkpoint
+- Runtime evidence log: `docs/QA_RUNTIME_AUDIT_2026-11-29.md`. Re-read the latest sections before repeating runtime tests or making changes.
+- Founder/Tenant remain strictly separate. `contract_version=0` / `verification_state=UNKNOWN` rows are legacy/test state, not verified customers.
+- Founder outreach stays manual and capped at 2 emails/day. No bulk sends, automatic outreach, or production test messages.
+- HTTP 409 from `/decision` can be an intentional guard (owner confirmation, preflight, idempotency); classify reason codes before treating as defect.
+- Two `/prospects` 503 `exceededCpu` events on 2026-11-24 are historical. Recheck CPU and query plan after any code changes; do not migrate scores inside a latency-sensitive GET without bounded work.
+- Do not mark Tenant E2E complete until a QA profile is authenticated, the bootstrap contract is acknowledged, search runs in isolated QA, BEM ingest acknowledges the exact count, and read-back proves tenant scope.
