@@ -235,17 +235,21 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - The current Resend 14-day rate is still elevated despite a clean 7-day sample. No bulk email, no automatic outreach, and no cap increase.
 
 
-## 16. P0 security gate — Resend webhook signature is not enforced
-- Active `POST /webhook/resend` in `src/worker.ts` parses and processes provider-shaped JSON without verifying Svix HMAC. The `RESEND_WEBHOOK_SIGNING_SECRET` binding exists, and `src/resendWebhookSecurity.ts` has a valid helper/test, but the active Worker does not import/call it.
-- Recent Resend webhook deliveries returning HTTP success do not prove authenticity; they only prove the endpoint accepted the request.
-- Do not treat Resend webhook-derived delivered/bounced/replied/complained states as trustworthy until the active route verifies the raw body, Svix ID/timestamp/signature and timestamp tolerance before any mutation.
-- Required fix: wire `verifySvixWebhookSignature(rawText, request.headers, env.RESEND_WEBHOOK_SIGNING_SECRET)` before JSON parsing/side effects; reject missing/invalid/stale signatures; add route-level tests for valid, missing, invalid, tampered and stale signatures. Do not send test events to production.
+## 16. Resend webhook verification — current source guard is wired
+- Correction to the earlier provisional P0: active `src/worker.ts` calls `verifySvixWebhookSignature(await request.clone().text(), request.headers, env.RESEND_WEBHOOK_SIGNING_SECRET)` before accepting `POST /webhook/resend` when the dedicated secret binding is present.
+- The global authorization gate also requires service/session authorization or the configured webhook token for generic event aliases. These are not anonymous public writes.
+- Keep route-level tests for missing/invalid/tampered/stale signatures as a required QA gap; the helper test alone does not prove the route wiring. Verify the secret is non-empty without reading or printing it.
+- Latest active Radar Worker metadata must be rechecked; version metadata does not prove exact Git SHA.
 
-
-## 17. P0 security gate — legacy event aliases are unauthenticated writes
-- Active Worker routes `/api/events`, `/events`, `/api/reply` and `/webhook/events` share a public POST handler with no Firebase auth or provider signature validation.
-- The generic `handleProspectEvent` path can resolve a prospect by raw ID/email without tenant scoping. Do not expose this as a public write API.
-- Remove unused aliases or require verified Firebase identity plus tenant ownership; provider webhooks must verify signatures and bind to provider dispatch receipts. Add negative cross-tenant route tests before release.
+## 17. Generic event aliases — P2 hardening, not anonymous access
+- `/api/events`, `/events`, `/api/reply`, `/webhook/events` and `/webhook/brevo` pass through the global service/session authorization or shared webhook-token gate.
+- The legacy non-Resend `handleProspectEvent` branch can resolve by ID/email without tenant scoping. Keep these aliases restricted to trusted Founder/service scope; deprecate unused aliases or add provider-specific signature and tenant-scoped receipt validation.
+- Do not describe them as unauthenticated public writes while the global gate remains in place.
 
 ## 18. P2 security hygiene — public /health must not expose tenant diagnostics
 - `/health?tenant_id=...` currently returns tenant prospect counts and internal queue/provider/Telegram/circuit-breaker diagnostics without Firebase auth. Keep public liveness minimal; require service/tenant auth for detailed diagnostics.
+
+
+## 19. Radar deployment and webhook gate recheck — 2026-11-29 16:50 UTC
+- Active deployment: `53df4a22-da77-4a45-ac5b-b39e6f953117`, version `442a6156-0968-4f0d-a51b-7e0e14ed542b`, 100% traffic, created 16:44:26 UTC. This supersedes the older `d7ea6cd9` note.
+- The active source contains the Svix verification guard. Version metadata source is Wrangler and does not expose an exact Git SHA; retain exact-SHA validation as a separate release gate.
