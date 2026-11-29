@@ -4470,7 +4470,9 @@ export function getManualSendPreflightError(prospect: any): string | null {
   }
   const emailPolicy = resolveFounderEmailPolicy(prospect);
   if (emailPolicy.status !== "SEND_ALLOWED") {
-    return `email_policy_${emailPolicy.status.toLowerCase()}`;
+    return emailPolicy.status === "POLICY_UNKNOWN"
+      ? "email_policy_unknown"
+      : `email_policy_${emailPolicy.status.toLowerCase()}`;
   }
   return null;
 }
