@@ -6896,32 +6896,49 @@ async function handleEnrichJob(job: RadarJobMessage, env: Env): Promise<void> {
   // Step c: Hunter Domain Search BEFORE guessing patterns (bounce killer)
   // Prefer Hunter / scrape over inventing contact@
   let hunterSearchOutcome: "not_attempted" | "found" | "no_match" | "unavailable" = "not_attempted";
+  let hunterRequestAttempted = false;
+  let hunterHttpStatus: number | null = null;
+  let hunterFailureReason: string | null = null;
+  let hunterCreditConsumed = false;
   if (domain && env.HUNTER_API_KEY) {
     const reserved = await reserveBudget(env.RADAR_DB, tenantId, 'hunter_units', 1);
     if (reserved) {
+      hunterRequestAttempted = true;
       try {
         const hunterResult = await fetchHunterEmail(domain, env.HUNTER_API_KEY);
+        hunterHttpStatus = hunterResult.httpStatus;
         if (hunterResult.requestSucceeded) {
-          hunterSearchOutcome = hunterResult.email ? "found" : "no_match";
-          if (hunterResult.email) {
-            const hunterEmailCheck = sanitizeEmail(hunterResult.email);
-            emailCandidate = hunterEmailCheck.valid ? hunterEmailCheck.email : emailCandidate;
+          hunterCreditConsumed = true;
+          if (hunterResult.responseParseFailed) {
+            hunterSearchOutcome = "unavailable";
+            hunterFailureReason = "invalid_response";
+          } else {
+            hunterSearchOutcome = hunterResult.email ? "found" : "no_match";
+            if (hunterResult.email) {
+              const hunterEmailCheck = sanitizeEmail(hunterResult.email);
+              emailCandidate = hunterEmailCheck.valid ? hunterEmailCheck.email : emailCandidate;
+            }
           }
-          // Count and commit every successful HTTP request, even when Hunter finds no usable address.
+          // Every 2xx request consumes a provider credit, including no-match or malformed-body responses.
           await env.RADAR_DB.prepare("UPDATE runs SET hunter_calls = hunter_calls + 1 WHERE id = ?").bind(job.run_id).run();
           await commitBudget(env.RADAR_DB, tenantId, 'hunter_units', 1);
         } else {
           hunterSearchOutcome = "unavailable";
+          hunterFailureReason = classifyHunterHttpFailure(hunterResult.httpStatus);
           await releaseBudget(env.RADAR_DB, tenantId, 'hunter_units', 1);
         }
       } catch (e: any) {
         hunterSearchOutcome = "unavailable";
+        hunterFailureReason = classifyHunterNetworkFailure(e);
         await releaseBudget(env.RADAR_DB, tenantId, 'hunter_units', 1);
-        console.warn("[Hunter] Domain search unavailable; budget reservation released:", String(e?.message || e).slice(0, 120));
+        console.warn("[Hunter] Domain search unavailable:", hunterFailureReason);
       }
     } else {
       hunterSearchOutcome = "unavailable";
+      hunterFailureReason = "budget_exhausted";
     }
+  } else {
+    hunterFailureReason = env.HUNTER_API_KEY ? "domain_unavailable" : "not_configured";
   }
 
   // Step d: NEVER invent contact@ (primary bounce driver in Resend metrics).
@@ -6957,6 +6974,10 @@ async function handleEnrichJob(job: RadarJobMessage, env: Env): Promise<void> {
     email_source: emailSource,
     email_quality: emailQuality,
     hunter_search_outcome: hunterSearchOutcome,
+    hunter_request_attempted: hunterRequestAttempted,
+    hunter_credit_consumed: hunterCreditConsumed,
+    hunter_http_status: hunterHttpStatus,
+    hunter_failure_reason: hunterFailureReason,
     permits_90d: effectivePermits,
     signals,
     technical_audits: buildTechnicalAuditSnapshot(null, null, null)
@@ -12596,13 +12617,45 @@ export function selectHunterDomainEmail(emails: any[]): string | null {
   return pick.conf >= 40 ? pick.value : null;
 }
 
-async function fetchHunterEmail(domain: string, apiKey: string): Promise<{ email: string | null; requestSucceeded: boolean }> {
+export function classifyHunterHttpFailure(status: number | null): string {
+  if (status === 401) return "auth_error";
+  if (status === 403) return "forbidden";
+  if (status === 429) return "rate_limited";
+  if (typeof status === "number" && status >= 500) return "provider_error";
+  if (typeof status === "number" && status >= 400) return "request_rejected";
+  return "unexpected_http_status";
+}
+
+export function classifyHunterNetworkFailure(error: unknown): string {
+  const name = String((error as any)?.name || "").toLowerCase();
+  const message = String((error as any)?.message || error || "").toLowerCase();
+  return name.includes("timeout") || name.includes("abort") || message.includes("timeout") || message.includes("aborted")
+    ? "timeout"
+    : "network_error";
+}
+
+async function fetchHunterEmail(domain: string, apiKey: string): Promise<{
+  email: string | null;
+  requestSucceeded: boolean;
+  httpStatus: number | null;
+  responseParseFailed: boolean;
+}> {
   const url = `https://api.hunter.io/v2/domain-search?domain=${encodeURIComponent(domain)}&api_key=${apiKey}`;
   const res = await fetch(url, { signal: AbortSignal.timeout(6000) });
-  if (!res.ok) return { email: null, requestSucceeded: false };
-  const body: any = await res.json();
-  // A successful no-match response still consumed a provider request/credit.
-  return { email: selectHunterDomainEmail(body.data?.emails || []), requestSucceeded: true };
+  if (!res.ok) return { email: null, requestSucceeded: false, httpStatus: res.status, responseParseFailed: false };
+  try {
+    const body: any = await res.json();
+    // A successful no-match response still consumed a provider request/credit.
+    return {
+      email: selectHunterDomainEmail(body.data?.emails || []),
+      requestSucceeded: true,
+      httpStatus: res.status,
+      responseParseFailed: false
+    };
+  } catch {
+    // A 2xx response may already have consumed a credit even if its body is malformed.
+    return { email: null, requestSucceeded: true, httpStatus: res.status, responseParseFailed: true };
+  }
 }
 
 /**
