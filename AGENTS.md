@@ -313,3 +313,9 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - Regression coverage verifies a high delayed count with zero hard bounces does not throttle the Sender Governor.
 - Commits: `aa090962dbc8e58aaefea1f5c73aeead5385d119`, `1ba5a871c2f4dbcbcc5ff8332b642cea15ef4746`.
 - Exact-SHA build `aaf30bf3-b518-4205-8dc6-92b1b4f62964` is queued; production still runs `9e5a0b1f-617b-405d-a13f-dcb1c852ec3d`. Do not consider the fixes live until build/test/deploy read-back succeeds.
+
+
+## 28. Exact-SHA release gate follow-up — 2026-11-29 18:55 UTC
+- Build `6c298117-b202-4c0f-9dd9-8698c1a01e63` (SHA `88297556026dab8a714871ebeee90870c4dcc2b0`) failed test 17 because the `emailOnly` fixture omitted `country_code`. The resolver correctly failed closed with unknown jurisdiction. Test fixture now explicitly declares US; no policy/runtime behavior changed.
+- Fix commit: `50db7091bede05952c5e3e306ec439d3796405bd`. Exact-SHA build `2a23f31b-4896-415f-b8e4-982af7d9cc62` is QUEUED. Await its logs and final outcome before any release claim.
+- Keep all jurisdiction, consent, suppression, cadence and owner authorization gates intact. No outreach, D1 writes, secrets, or production deployment performed during this correction.
