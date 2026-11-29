@@ -4539,8 +4539,8 @@ export function resolveProspectContactability(prospect: any): {
   const contactAvailable = emailAvailable || phoneAvailable;
   const sendConfirmed = ["sent", "delivered", "opened", "clicked"].includes(status) || ["sent", "delivered", "whatsapp_manual_sent"].includes(outcome);
   const sendAuthorized = commercialProspect && contactAvailable && status === "approved";
-  // Founder owner review may bypass soft score/ICP classification, but cadence
-  // and recipient-safety rules must match the send endpoint.
+  // Founder owner review may bypass soft score/ICP classification, but jurisdiction,
+  // cadence and recipient-safety rules must match the send endpoint.
   const hardManualExclusion = ["bounced", "unsubscribed", "complained", "suppressed", "blocked", "discarded", "rejected", "replied"].includes(status) ||
     (status === "disqualified" && !scoreReviewOnly) ||
     ["unsubscribed", "complained", "hard_bounce", "do_not_contact", "rejected", "suppressed", "blocked"].includes(outcome) ||
