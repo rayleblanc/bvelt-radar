@@ -76,9 +76,22 @@ tests.push({
     assert(resolveFounderEmailPolicy(unknown).status === "POLICY_UNKNOWN", "Unknown market remains classified for automatic policy decisions");
     assert(resolveFounderEmailPolicy(ukUnknownSubscriber).status === "OWNER_REVIEW", "UK subscriber classification remains available to automation");
     assert(getManualSendPreflightError(us) === null, "US manual email may proceed to suppression and sender checks");
-    assert(getManualSendPreflightError(canada) === null, "Manual owner action is not blocked by the automated jurisdiction score");
-    assert(getManualSendPreflightError(unknown) === null, "Unknown jurisdiction is surfaced for owner judgement, not hidden behind a UI block");
-    assert(getManualSendPreflightError(ukUnknownSubscriber) === null, "UK owner-review classification does not disable the manual action");
+    assert(getManualSendPreflightError(canada) === "email_policy_consent_required", "Canada manual email is blocked until lawful basis evidence is recorded");
+    assert(getManualSendPreflightError(unknown) === "email_policy_policy_unknown", "Unknown jurisdiction fails closed");
+    assert(getManualSendPreflightError(ukUnknownSubscriber) === "email_policy_owner_review", "UK sole-trader/unknown subscriber classification requires owner review");
+
+    const documentedCanada = {
+      email: "office@torontoplumbing.ca",
+      country: "CA",
+      signals_json: JSON.stringify({
+        email_lawful_basis: "published_business_contact",
+        email_source_url: "https://torontoplumbing.ca/contact",
+        email_role_relevant: true
+      })
+    };
+    const ukCorporate = { email: "sales@ukcorporate.co.uk", country: "GB", recipient_type: "corporate" };
+    assert(getManualSendPreflightError(documentedCanada) === null, "Documented Canadian basis and source can pass the policy gate");
+    assert(getManualSendPreflightError(ukCorporate) === null, "Confirmed UK corporate subscriber can pass the policy gate");
     assert(getManualSendPreflightError({ email: "not-an-email", city: "Austin, TX" }) === "valid_email_required", "Malformed email remains blocked");
     assert(getManualSendPreflightError({ email: "owner@northstarplumbing.com", status: "unsubscribed" }) === "recipient_suppressed", "Unsubscribed recipients remain blocked");
     assert(getManualSendPreflightError({ email: "owner@northstarplumbing.com", status: "replied" }) === "recipient_suppressed", "A replied prospect is not available for cold manual outreach");
