@@ -313,9 +313,9 @@ tests.push({
     assert(none.commercial_prospect && !none.contact_available && !none.send_authorized, "A commercial prospect can exist without a direct channel or send authorization");
     const disqualified = resolveProspectContactability({ status: "disqualified", outcome: "rejected", email: "owner@northstarplumbing.com" });
     assert(!disqualified.commercial_prospect && disqualified.contact_available && !disqualified.send_authorized && !disqualified.manual_email_available, "Hard disqualification must remain excluded without erasing the independent contactability fact");
-    const scoreReview = resolveProspectContactability({ status: "disqualified", outcome: "below_minimum_score", email: "owner@northstarplumbing.com", signals_json: JSON.stringify({ is_email_validated: false }) });
+    const scoreReview = resolveProspectContactability({ status: "disqualified", outcome: "below_minimum_score", email: "owner@northstarplumbing.com", country_code: "US", signals_json: JSON.stringify({ is_email_validated: false }) });
     assert(scoreReview.commercial_prospect && scoreReview.manual_email_available && !scoreReview.send_authorized && scoreReview.send_state === "owner_review", "A low score is a review outcome, not a hard ban on owner-reviewed contact through a valid email");
-    const legacyScoreReview = resolveProspectContactability({ status: "disqualified", outcome: "low_score_or_no_email", email: "owner@northstarplumbing.com" });
+    const legacyScoreReview = resolveProspectContactability({ status: "disqualified", outcome: "low_score_or_no_email", email: "owner@northstarplumbing.com", country_code: "US" });
     assert(legacyScoreReview.manual_email_available && !legacyScoreReview.send_authorized, "Legacy low-score/no-email outcomes with a later available email must remain owner-reviewable");
     const offIcp = resolveProspectContactability({ decision_state: "off_icp", phone: "+1 416 234 5678" });
     assert(!offIcp.commercial_prospect && offIcp.contact_available && !offIcp.send_authorized, "Off-ICP status must remain distinct from available contact data");
@@ -3670,6 +3670,7 @@ tests.push({
       status: "disqualified",
       decision_state: "off_icp",
       outcome: "below_minimum_score",
+      country_code: "US",
       last_reply_content: ""
     };
     const capability = resolveProspectContactability(lowScore);
