@@ -1707,19 +1707,23 @@ tests.push({
   }
 });
 
-// Test X: subject line rejection for prohibited prefixes
+// Test X: generated email subjects normalize reply/forward prefixes safely
 tests.push({
-  name: "TEST X: subject line rejection for prohibited Re: and Fwd: prefixes",
+  name: "TEST X: generated email subjects normalize Re: and Fwd: prefixes",
   run: () => {
-    const isSubjectRejected = (subj: string) => {
-      const lower = subj.trim().toLowerCase();
-      return lower.startsWith("re:") || lower.startsWith("fwd:");
-    };
+    const reply = normalizeGeneratedMessage({ subject: "Re: quick question", body: "Hello there" }, "email");
+    const forward = normalizeGeneratedMessage({ subject: "FWD: Check this", body: "Hello there" }, "email");
+    const repeated = normalizeGeneratedMessage({ subject: "Re: Fwd: urgent update", body: "Hello there" }, "email");
+    const regular = normalizeGeneratedMessage({ subject: "Regarding estimate for plumbing", body: "Hello there" }, "email");
 
-    assert(isSubjectRejected("Re: quick question") === true, "Re: prefix must be rejected");
-    assert(isSubjectRejected("FWD: Check this") === true, "FWD: prefix must be rejected");
-    assert(isSubjectRejected("re:urgent update") === true, "re: prefix must be rejected");
-    assert(isSubjectRejected("Regarding estimate for plumbing") === false, "Regular subjects must not be rejected");
+    assert(reply?.subject === "quick question", "Re: prefix must be removed without rejecting the draft");
+    assert(forward?.subject === "Check this", "Fwd: prefix must be removed case-insensitively");
+    assert(repeated?.subject === "urgent update", "Repeated reply/forward prefixes must all be removed");
+    assert(regular?.subject === "Regarding estimate for plumbing", "Regular subjects must remain unchanged");
+    assert(normalizeGeneratedMessage({ subject: "Re:", body: "Hello there" }, "email") === null,
+      "A subject that becomes empty after normalization must be rejected");
+    assert(normalizeGeneratedMessage({ subject: "Re: quick question", body: "  " }, "email") === null,
+      "An empty body must still be rejected");
   }
 });
 
