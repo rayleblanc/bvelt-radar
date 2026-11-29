@@ -148,11 +148,10 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - Main commits for this change set: 3cfd3c54c54cfa6afaed903996d390a7e01a7796 (email scoring), c5311b42de9cc994fc2f7baa4036871bebaa937c (worker scoring), a338554f9ce97541e3804936560cd357b38ed57d (WhatsApp source/prefix options), 17694f1d1c516ca3849aa323d14f3b605e5cb6c8 (national/international options), 9688a7e7a9213d58d502cbb4d3c6b22c93e054f1 (AI hooks), 3c753118c4192b9fe59e33ef3eaf525b3ebe08aa (fallback copy), a1866aed25c7223f8809e4b8590db0c330d2d87d + 8794f701a7022e457fdf94c40fe10df699f42503 (manual email UI), eb13442c8a24ffcc0cfe818677feb86d639b37b4 (regression test).
 - Validation: Cloudflare exact-SHA build for eb13442c8a24ffcc0cfe818677feb86d639b37b4 is queued as a662b9a2-eb9b-4bbc-a752-8e6e8f9e8102; no passing build/deploy is claimed until it completes.
 
-## 17. Founder manual email controls — 28-11-2026
-- Explicit Founder manual email now bypasses soft ranking/ICP/jurisdiction gates, the autonomous two-touch cap and soft cadence cooldown. Previously contacted but not suppressed/replied prospects remain selectable for a new owner-confirmed action.
-- Hard recipient states remain unavailable: bounce, unsubscribe, complaint, explicit do-not-contact, suppression/block, and an existing in-flight/ambiguous idempotency reservation. Global pause, circuit breaker, Trust-Stack, sender identity/readiness, provider checks and duplicate-dispatch protection remain active.
-- The dashboard manual email button no longer hides an eligible address merely because a soft cooldown timestamp is present. The confirmation dialog remains explicit; automated Founder outreach continues using the separate quality/policy/cadence gates.
-- Added regression coverage for manual touch/cooldown override and hard pending/reply guards. Exact-SHA build is still pending; do not claim deploy until `verify:release` and deployment succeed.
+## 17. Founder manual email controls — superseded 2026-11-29
+- Founder manual email may bypass soft score/ICP classification and the autonomous daily campaign quota only. It may not bypass jurisdiction/lawful-basis policy, recipient cooldown, the two-touch cap, suppression, opt-out, reply stop, idempotency, sender readiness or provider controls.
+- The earlier manual override of jurisdiction, two-touch cap and cooldown is retired. Current source uses the same `resolveFounderEmailPolicy()` gate as autonomous dispatch and `getFounderOutreachEligibility()` for cadence.
+- No manual or automated email was sent during QA. Do not reactivate outbound until the exact-SHA release gate succeeds and the Resend bounce/suppression reconciliation is closed.
 
 ## 18. Founder scoring version 2 — 28-11-2026
 - Founder `contactabilityNew` is now included in the actual strategic `totalScore`; it was previously calculated but omitted, which depressed email-bearing prospects despite a high contactability breakdown.
@@ -275,16 +274,25 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - The manual confirmation currently asks the owner to attest to a valid basis and no opt-out, but it does not persist the basis type, source, evidence reference or jurisdiction-specific rationale. This is an auditability gap before scaling outbound, not proof that the historic messages were unlawful.
 - Preserve the autonomous SEND_ALLOWED gate. Improve manual owner confirmation into a structured, timestamped basis declaration; if the owner cannot provide a basis, keep the contact in review. Update AGENTS and tests together if the policy is changed.
 
-## 23. Autonomous outreach runtime flag — 2026-11-29
-- Production currently has FOUNDER_AUTO_OUTREACH=false; autonomous Founder dispatch is disabled. Do not change it during QA.
-- Code currently defaults FOUNDER_AUTO_OUTREACH to true when the binding is absent/empty. This is fail-open; change the code default to false in the post-diagnostic fix round and require explicit environment opt-in.
-- RESEND_API_KEY and sender identity bindings are present, so manual dispatch remains technically possible when an owner explicitly approves. Do not send during QA.
+## 23. Autonomous outreach runtime flag — superseded 2026-11-29
+- Production currently has `FOUNDER_AUTO_OUTREACH=false`; this binding was read as plain text and remains unchanged.
+- Current source uses `isFounderAutoOutreachEnabled()`: only explicit `true`, `1` or `yes` enables automation. Missing, empty or false values now fail closed.
+- Regression tests cover missing, empty, false and explicit opt-in values. Exact-SHA build/deploy is pending; do not claim the new default is live until deployment is verified.
+- No emails were sent during QA.
 
 
 ## 24. Superseding correction — Founder manual recipient cadence (2026-11-29)
 - The earlier section 17 statement that manual Founder email bypasses the two-touch cap and soft cadence cooldown is superseded by code change 5869118b1f5fd3cf9964bd8982e1b0923efa38fa.
 - Current source now routes getFounderManualEmailEligibility() through getFounderOutreachEligibility(); both enforce hard recipient state, reply stop, pending/ambiguous dispatch, two-touch cap, stored cooldown_until, minimum five-day interval and 45-day follow-up window.
 - src/App.tsx also computes contact-history/touch counts for the workbench and hides manual email readiness when cooldown or cadence is exhausted.
-- Manual owner review may still bypass soft score/ICP and the autonomous daily campaign quota under the documented policy. The manual jurisdiction attestation remains an auditability gap: persist basis category, source, evidence reference, timestamp and jurisdiction rationale before scaling outbound.
+- Manual owner review may bypass soft score/ICP and the autonomous daily campaign quota only. The separate jurisdiction enforcement is now implemented in current main; see section 25.
 - Regression tests now explicitly cover new prospect allowed, eligible follow-up, stored cooldown blocked, two-touch cap blocked, recent contact blocked, pending dispatch blocked and reply blocked.
 - Exact-SHA Cloudflare build 0e41418b-6754-42ca-8295-f64deb4c7b98 was observed QUEUED for this commit at 17:19:23 UTC. It has not yet been proven green or deployed. Production still served the previous deployment at the last read-back; do not claim the fix is live until build and deployment evidence confirm it.
+
+
+## 25. Founder manual jurisdiction enforcement — 2026-11-29
+- `getManualSendPreflightError()` now requires `resolveFounderEmailPolicy(prospect).status === "SEND_ALLOWED"`. It returns explicit block reasons for `CONSENT_REQUIRED`, `OWNER_REVIEW` and `POLICY_UNKNOWN`; the generic owner confirmation no longer overrides those statuses.
+- `resolveProspectContactability()` also sets `manual_email_available=false` for any status other than `SEND_ALLOWED`, so the UI and API agree.
+- Regression coverage: US allowed; Canada blocked without basis/source/role evidence; documented Canada allowed; UK corporate allowed; UK unknown subscriber and unknown jurisdiction blocked.
+- This intentionally supersedes the earlier manual-jurisdiction exception described in section 18 and the policy-intent correction in the runtime audit. Owner approval cannot substitute for lawful basis or consent.
+- Exact main SHA `a57151cf711bee9f733a2988efcd11150c30898f` has a Cloudflare Build queued. The active production Worker is still the previous version; do not claim these guards are deployed until build and deployment are confirmed.
