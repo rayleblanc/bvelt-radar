@@ -4548,6 +4548,7 @@ export function resolveProspectContactability(prospect: any): {
     Number(prospect?.idempotency_touch_count || 0),
     prospect?.last_contact_at ? 1 : 0
   );
+  const emailPolicy = resolveFounderEmailPolicy(prospect);
   const contactStates = ["sent", "delivered", "opened", "clicked", "scheduled"];
   const lastSendCandidates = [prospect?.email_last_send_at, prospect?.idempotency_last_send_at, prospect?.last_contact_at].filter(Boolean);
   const lastSendAt = lastSendCandidates.sort((a, b) => Date.parse(String(b)) - Date.parse(String(a)))[0] || null;
@@ -4558,8 +4559,9 @@ export function resolveProspectContactability(prospect: any): {
       (!Number.isFinite(lastSendMs) || sendAgeMs < 5 * 86400000 || sendAgeMs > 45 * 86400000));
   const cooldownUntil = Date.parse(String(prospect?.cooldown_until || ""));
   const cooldownActive = Number.isFinite(cooldownUntil) && cooldownUntil > Date.now();
-  const manualEmailAvailable = emailAvailable && !hardManualExclusion && !cooldownActive &&
-    !manualCadenceBlocked && !String(prospect?.last_reply_content || "").trim();
+  const manualEmailAvailable = emailAvailable && emailPolicy.status === "SEND_ALLOWED" &&
+    !hardManualExclusion && !cooldownActive && !manualCadenceBlocked &&
+    !String(prospect?.last_reply_content || "").trim();
   return {
     commercial_prospect: commercialProspect,
     contact_available: contactAvailable,
