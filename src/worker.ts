@@ -4566,7 +4566,10 @@ export function resolveProspectContactability(prospect: any): {
       (!Number.isFinite(lastSendMs) || sendAgeMs < 5 * 86400000 || sendAgeMs > 45 * 86400000));
   const cooldownUntil = Date.parse(String(prospect?.cooldown_until || ""));
   const cooldownActive = Number.isFinite(cooldownUntil) && cooldownUntil > Date.now();
-  const manualEmailAvailable = emailAvailable && emailPolicy.status === "SEND_ALLOWED" &&
+  // UI availability is intentionally independent of jurisdiction/policy classification:
+  // Founder may inspect and select a valid listed email for manual review. The send endpoint
+  // still applies getManualSendPreflightError() and fails closed on missing lawful basis.
+  const manualEmailAvailable = emailAvailable &&
     !hardManualExclusion && !cooldownActive && !manualCadenceBlocked &&
     !String(prospect?.last_reply_content || "").trim();
   return {
