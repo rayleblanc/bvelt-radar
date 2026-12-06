@@ -4437,7 +4437,7 @@ export function getTelegramApprovalFeedback(result: any): { title: string; detai
   if (result?.blocked === true || result?.success !== true) {
     return {
       title: "⛔ No enviado",
-      detail: String(result?.reason || dispatch?.error || result?.message || "El envío fue bloqueado o no pudo confirmarse.")
+      detail: String(result?.message || result?.reason || dispatch?.error || "El envío fue bloqueado o no pudo confirmarse.")
     };
   }
   if (dispatch?.status === "dispatched" && String(dispatch?.messageId || "").trim()) {
@@ -4482,6 +4482,21 @@ export function getManualSendPreflightError(prospect: any): string | null {
   return null;
 }
 
+export function getManualSendBlockMessage(prospect: any, reason: string): string {
+  const policy = resolveFounderEmailPolicy(prospect);
+  if (reason === "email_policy_consent_required") {
+    return "No enviado. " + policy.reason + " Registra la base aplicable, la fuente pública y la relevancia del contacto antes de volver a aprobar.";
+  }
+  if (reason === "email_policy_owner_review") {
+    return "No enviado. " + policy.reason + " Verifica y registra el tipo real de destinatario (por ejemplo, entidad corporativa) antes de volver a aprobar.";
+  }
+  if (reason === "email_policy_unknown") {
+    return "No enviado. No se pudo determinar la jurisdicción del destinatario. Corrige el país y la ubicación del negocio antes de volver a aprobar.";
+  }
+  if (reason === "valid_email_required") return "No enviado. Falta una dirección de correo válida.";
+  if (reason === "recipient_suppressed") return "No enviado. El contacto está suprimido o no debe recibir más comunicaciones.";
+  return "No enviado: " + (reason || "la revisión previa no se completó") + ".";
+}
 export function hasAIGenerationProvider(env: any): boolean {
   const hasKey = (value: unknown) => typeof value === "string" && value.trim().length > 0;
   const geminiPaidTier = String(env?.GEMINI_PAID_TIER_CONFIRMED || "").trim().toLowerCase() === "true";
@@ -4799,6 +4814,7 @@ async function handleDecision(
         success: false,
         blocked: true,
         reason: preflightError,
+        message: getManualSendBlockMessage(prospect, preflightError),
         dispatch: { status: "not_attempted", provider: "none", error: preflightError },
         id
       }, { status: 409, headers });
