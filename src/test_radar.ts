@@ -873,7 +873,8 @@ tests.push({
     assert(!evaluateFounderOutreachEligibility("delivered", null, 1, fiveDaysAgo, fiveDaysAgo, "2026-11-20T12:00:00.000Z", now).allowed, "Existing cooldowns are respected");
     assert(!evaluateFounderOutreachEligibility("sent", null, 0, null, null, null, now).allowed, "Sent state without reliable send history must not resend");
     assert(!evaluateFounderOutreachEligibility("delivered", null, 1, "2026-09-01T12:00:00.000Z", "2026-09-01T12:00:00.000Z", null, now).allowed, "Expired follow-up window must not send");
-    assert(!evaluateFounderOutreachEligibility("queued", null, 0, null, null, null, now).allowed, "Queued outreach must not trigger another send");
+    assert(evaluateFounderOutreachEligibility("queued", null, 0, null, null, null, now).allowed, "Queued manual-approval draft without an active idempotency reservation must reach remaining preflight gates");
+    assert(!evaluateFounderOutreachEligibility("scheduled", null, 0, null, null, null, now).allowed, "Scheduled provider dispatch remains blocked until reconciliation");
     assert(buildScheduledRunId("founder", null, 1794765600000) === buildScheduledRunId("founder", "founder", 1794765600000), "Scheduled run identity normalizes the Founder scope");
     assert(buildScheduledRunId("founder", null, 1794765600000) !== buildScheduledRunId("founder", null, 1794783600000), "Each scheduled cron slot receives a distinct run identity");
     assert(getCurrentDaySenderCount({ sends_today: 4, last_reset_day: "2026-11-08" }, "2026-11-15") === 0, "Stale sender counters must not be displayed as today");
