@@ -81,3 +81,13 @@ Do **not** enable `FOUNDER_AUTO_OUTREACH`, increase the sender cap, clear suppre
 - Production deployment has **not** been observed: latest production deployment read still points to version `074e298d-7f88-48ee-84a4-a18be3d1030e`, deployment `b1fe6c4c-f3d9-4465-af06-b76c250ee352`, 100% traffic, created 2026-11-29. Do not describe this code as live until a new production deployment is verified.
 - No prospect email was sent and no real recipient/suppression row was changed.
 - Policy boundary remains unchanged: Founder manual action does not override consent/lawful-basis requirements, unknown jurisdiction, suppression, replies, cooldown, touch cap, sender readiness, circuit breaker, or idempotency. For UK owner review, capture factual corporate subscriber classification; for CA/AU/NZ, record applicable basis + public source + role relevance before dispatch.
+
+## Owner-review UX checkpoint — 2026-12-06
+
+- PR #95 merged: https://github.com/rayleblanc/bvelt-radar/pull/95
+- Merge commit: `31b5f72697584606cdd3abb662f8586302a7a4bb`.
+- Founder manual-review UI availability is now independent of jurisdiction classification: a valid listed email can remain selectable for explicit owner review, even when the policy resolver returns `OWNER_REVIEW`, `CONSENT_REQUIRED`, or `POLICY_UNKNOWN`.
+- This is UI availability only. The server-side send preflight still rejects those policy states until the required recipient classification or lawful-basis evidence is recorded. Suppression, replies, cooldown and touch cap remain enforced.
+- Telegram approval failures now return Spanish next-step guidance for missing lawful basis, unclassified UK recipient, and unknown jurisdiction; callback replies no longer display only opaque internal reason codes.
+- Exact PR-head Actions run #909: TypeScript build, npm audit, Radar tests and sidecar tests passed. (Run details: https://github.com/rayleblanc/bvelt-radar/actions/runs/47709895170)
+- No real prospect emails sent. No production deployment has been claimed.
