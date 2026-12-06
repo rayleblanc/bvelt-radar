@@ -11095,7 +11095,9 @@ export function evaluateFounderOutreachEligibility(
   // hard gate below on retry instead of making a temporary hold permanent.
   // Actual in-flight/ambiguous dispatch states remain blocked here and in the
   // outreach_idempotency reservation check.
-  if (["queued", "scheduled", "provider_unknown", "provider_required"].includes(state)) return { allowed: false, reason: "outreach_pending_or_held", nextTouch: 0 };
+  // A prospect-level `queued` status also represents a draft awaiting explicit owner approval.
+  // Real dispatch reservations are checked separately in outreach_idempotency by getFounderOutreachEligibility().
+  if (["scheduled", "provider_unknown", "provider_required"].includes(state)) return { allowed: false, reason: "outreach_pending_or_held", nextTouch: 0 };
   if (lastReplyContent && String(lastReplyContent).trim()) return { allowed: false, reason: "reply_received", nextTouch: 0 };
   const touches = Math.max(0, Math.floor(Number(historicalTouchCount) || 0));
   if (touches >= 2) return { allowed: false, reason: "two_touch_cap_reached", nextTouch: 0 };
