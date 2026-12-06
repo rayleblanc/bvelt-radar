@@ -104,9 +104,9 @@ tests.push({
     const ukCorporate = { email: "sales@ukcorporate.co.uk", country: "GB", recipient_type: "corporate" };
     assert(getManualSendPreflightError(documentedCanada) === null, "Documented Canadian basis and source can pass the policy gate");
     assert(getManualSendPreflightError(ukCorporate) === null, "Confirmed UK corporate subscriber can pass the policy gate");
-    assert(resolveProspectContactability(canada).manual_email_available === false, "Canada manual email is not advertised as available without a lawful basis");
-    assert(resolveProspectContactability(unknown).manual_email_available === false, "Unknown jurisdiction is not advertised as manually sendable");
-    assert(resolveProspectContactability(ukUnknownSubscriber).manual_email_available === false, "Unclassified UK subscriber is not advertised as manually sendable");
+    assert(resolveProspectContactability(canada).manual_email_available === true, "A valid Canadian email remains selectable for owner review even while the send endpoint requires lawful-basis evidence");
+    assert(resolveProspectContactability(unknown).manual_email_available === true, "A valid email with unknown jurisdiction remains selectable for owner review; server-side dispatch remains blocked");
+    assert(resolveProspectContactability(ukUnknownSubscriber).manual_email_available === true, "Unclassified UK subscriber remains selectable for owner review; dispatch still requires classification");
     assert(resolveProspectContactability(documentedCanada).manual_email_available === true, "Documented Canadian lawful basis restores manual email availability");
     assert(resolveProspectContactability(ukCorporate).manual_email_available === true, "Confirmed UK corporate subscriber remains manually available");
     assert(getManualSendPreflightError({ email: "not-an-email", city: "Austin, TX" }) === "valid_email_required", "Malformed email remains blocked");
