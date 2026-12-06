@@ -68,3 +68,16 @@ Hunter's 429 rate limiting is a separate enrichment-quality issue. It is not a R
 ## Safety decision
 
 Do **not** enable `FOUNDER_AUTO_OUTREACH`, increase the sender cap, clear suppressions, bypass jurisdiction checks, or bulk-send to the current queued list. First correct the queued-state deadlock and the data/evidence gaps, then test one controlled dispatch. No production mutation was made during this audit.
+
+## Implementation checkpoint — 2026-12-06
+
+- Fix merged to `main`: `b896600bd13217a9321e0c3c4c0b3db5052a3225`.
+- PR #94: https://github.com/rayleblanc/bvelt-radar/pull/94 (merged).
+- `evaluateFounderOutreachEligibility()` no longer treats prospect-level `status='queued'` alone as proof of an active dispatch. It is now allowed to proceed to remaining preflight checks.
+- Active D1 idempotency reservations remain independently blocking; `scheduled`, `provider_unknown`, and `provider_required` prospect states remain blocked.
+- Regression test changed to cover queued approval drafts and scheduled state.
+- Exact-head GitHub Actions run #907: `typescript-build` success (includes npm audit, build and test:radar); `sidecar-tests` success.
+- Cloudflare Workers Builds PR preview check: success for exact head `6ec03024fedd7e59000a0281c63e70376aa48ed6`.
+- Production deployment has **not** been observed: latest production deployment read still points to version `074e298d-7f88-48ee-84a4-a18be3d1030e`, deployment `b1fe6c4c-f3d9-4465-af06-b76c250ee352`, 100% traffic, created 2026-11-29. Do not describe this code as live until a new production deployment is verified.
+- No prospect email was sent and no real recipient/suppression row was changed.
+- Policy boundary remains unchanged: Founder manual action does not override consent/lawful-basis requirements, unknown jurisdiction, suppression, replies, cooldown, touch cap, sender readiness, circuit breaker, or idempotency. For UK owner review, capture factual corporate subscriber classification; for CA/AU/NZ, record applicable basis + public source + role relevance before dispatch.
