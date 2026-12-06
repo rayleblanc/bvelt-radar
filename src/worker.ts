@@ -4095,20 +4095,22 @@ async function handleTelegramWebhook(request: Request, env: Env, headers: Record
           }).catch(e => console.warn("answerCallbackQuery warning: ", e));
 
           let dispatchInfo = "";
-          if (sendFeedback?.detail) {
-            dispatchInfo = `\n\n<i>${escapeHtml(sendFeedback.detail)}</i>`;
-          }
           if (decisionJson?.dispatch?.status === "dispatched" && decisionJson?.dispatch?.messageId) {
-            dispatchInfo += `\n\nProveedor: <code>${escapeHtml(decisionJson.dispatch.provider || "email")}</code> · ID: <code>${escapeHtml(decisionJson.dispatch.messageId)}</code>`;
+            dispatchInfo = `\n\nProveedor: <code>${escapeHtml(decisionJson.dispatch.provider || "email")}</code> · ID: <code>${escapeHtml(decisionJson.dispatch.messageId)}</code>`;
           }
+          const decisionSummary = decisionJson?.success === true
+            ? (isWhatsAppSentAction ? "Se aplicó un cooldown de 30 días al número." : isWhatsAppConfirmedAction ? "Se guardó que la cuenta está activa; esto no acredita consentimiento." : "Estado actualizado.")
+            : isSendAction
+              ? String(sendFeedback?.detail || decisionJson?.reason || "No se registró la acción.")
+              : String(decisionJson?.reason || "No se registró la acción.");
 
-          // Send confirmation text in chat
+          // Send one actionable result, not an opaque internal policy code.
           await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               chat_id: chatId,
-              text: `<b>${actionText}</b>: ID <code>${escapeHtml(prospectId)}</code>. ${decisionJson?.success === true ? (isWhatsAppSentAction ? "Se aplicó un cooldown de 30 días al número." : isWhatsAppConfirmedAction ? "Se guardó que la cuenta está activa; esto no acredita consentimiento." : "Estado actualizado.") : escapeHtml(String(decisionJson?.reason || "No se registró la acción."))}${dispatchInfo}`,
+              text: `<b>${actionText}</b>: ID <code>${escapeHtml(prospectId)}</code>. ${escapeHtml(decisionSummary)}${dispatchInfo}`,
               parse_mode: "HTML"
             }),
             signal: AbortSignal.timeout(15000)
@@ -4437,7 +4439,7 @@ export function getTelegramApprovalFeedback(result: any): { title: string; detai
   if (result?.blocked === true || result?.success !== true) {
     return {
       title: "⛔ No enviado",
-      detail: String(result?.reason || dispatch?.error || result?.message || "El envío fue bloqueado o no pudo confirmarse.")
+      detail: String(result?.message || result?.reason || dispatch?.error || "El envío fue bloqueado o no pudo confirmarse.")
     };
   }
   if (dispatch?.status === "dispatched" && String(dispatch?.messageId || "").trim()) {
@@ -4482,6 +4484,21 @@ export function getManualSendPreflightError(prospect: any): string | null {
   return null;
 }
 
+export function getManualSendBlockMessage(prospect: any, reason: string): string {
+  const policy = resolveFounderEmailPolicy(prospect);
+  if (reason === "email_policy_consent_required") {
+    return "No enviado. " + policy.reason + " Registra la base aplicable, la fuente pública y la relevancia del contacto antes de volver a aprobar.";
+  }
+  if (reason === "email_policy_owner_review") {
+    return "No enviado. " + policy.reason + " Verifica y registra el tipo real de destinatario (por ejemplo, entidad corporativa) antes de volver a aprobar.";
+  }
+  if (reason === "email_policy_unknown") {
+    return "No enviado. No se pudo determinar la jurisdicción del destinatario. Corrige el país y la ubicación del negocio antes de volver a aprobar.";
+  }
+  if (reason === "valid_email_required") return "No enviado. Falta una dirección de correo válida.";
+  if (reason === "recipient_suppressed") return "No enviado. El contacto está suprimido o no debe recibir más comunicaciones.";
+  return "No enviado: " + (reason || "la revisión previa no se completó") + ".";
+}
 export function hasAIGenerationProvider(env: any): boolean {
   const hasKey = (value: unknown) => typeof value === "string" && value.trim().length > 0;
   const geminiPaidTier = String(env?.GEMINI_PAID_TIER_CONFIRMED || "").trim().toLowerCase() === "true";
@@ -4566,7 +4583,10 @@ export function resolveProspectContactability(prospect: any): {
       (!Number.isFinite(lastSendMs) || sendAgeMs < 5 * 86400000 || sendAgeMs > 45 * 86400000));
   const cooldownUntil = Date.parse(String(prospect?.cooldown_until || ""));
   const cooldownActive = Number.isFinite(cooldownUntil) && cooldownUntil > Date.now();
-  const manualEmailAvailable = emailAvailable && emailPolicy.status === "SEND_ALLOWED" &&
+  // UI availability is intentionally independent of jurisdiction/policy classification:
+  // Founder may inspect and select a valid listed email for manual review. The send endpoint
+  // still applies getManualSendPreflightError() and fails closed on missing lawful basis.
+  const manualEmailAvailable = emailAvailable &&
     !hardManualExclusion && !cooldownActive && !manualCadenceBlocked &&
     !String(prospect?.last_reply_content || "").trim();
   return {
@@ -4796,6 +4816,7 @@ async function handleDecision(
         success: false,
         blocked: true,
         reason: preflightError,
+        message: getManualSendBlockMessage(prospect, preflightError),
         dispatch: { status: "not_attempted", provider: "none", error: preflightError },
         id
       }, { status: 409, headers });
