@@ -4095,20 +4095,22 @@ async function handleTelegramWebhook(request: Request, env: Env, headers: Record
           }).catch(e => console.warn("answerCallbackQuery warning: ", e));
 
           let dispatchInfo = "";
-          if (sendFeedback?.detail) {
-            dispatchInfo = `\n\n<i>${escapeHtml(sendFeedback.detail)}</i>`;
-          }
           if (decisionJson?.dispatch?.status === "dispatched" && decisionJson?.dispatch?.messageId) {
-            dispatchInfo += `\n\nProveedor: <code>${escapeHtml(decisionJson.dispatch.provider || "email")}</code> · ID: <code>${escapeHtml(decisionJson.dispatch.messageId)}</code>`;
+            dispatchInfo = `\n\nProveedor: <code>${escapeHtml(decisionJson.dispatch.provider || "email")}</code> · ID: <code>${escapeHtml(decisionJson.dispatch.messageId)}</code>`;
           }
+          const decisionSummary = decisionJson?.success === true
+            ? (isWhatsAppSentAction ? "Se aplicó un cooldown de 30 días al número." : isWhatsAppConfirmedAction ? "Se guardó que la cuenta está activa; esto no acredita consentimiento." : "Estado actualizado.")
+            : isSendAction
+              ? String(sendFeedback?.detail || decisionJson?.reason || "No se registró la acción.")
+              : String(decisionJson?.reason || "No se registró la acción.");
 
-          // Send confirmation text in chat
+          // Send one actionable result, not an opaque internal policy code.
           await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               chat_id: chatId,
-              text: `<b>${actionText}</b>: ID <code>${escapeHtml(prospectId)}</code>. ${decisionJson?.success === true ? (isWhatsAppSentAction ? "Se aplicó un cooldown de 30 días al número." : isWhatsAppConfirmedAction ? "Se guardó que la cuenta está activa; esto no acredita consentimiento." : "Estado actualizado.") : escapeHtml(String(decisionJson?.reason || "No se registró la acción."))}${dispatchInfo}`,
+              text: `<b>${actionText}</b>: ID <code>${escapeHtml(prospectId)}</code>. ${escapeHtml(decisionSummary)}${dispatchInfo}`,
               parse_mode: "HTML"
             }),
             signal: AbortSignal.timeout(15000)
