@@ -1650,54 +1650,43 @@ export default {
 
       // 8c. Missions System Endpoints
       if ((path === "/missions" || path === "/api/missions") && method === "GET") {
-        const tenantId = url.searchParams.get("tenant_id") || "founder";
-        let missions: any[] = [];
-        let daily: any[] = [];
+        const auth = resolveTenantAuthContext(request, env, serviceKey, validSessionHash);
+        const scope = resolveTenantScope(auth, url.searchParams.get("tenant_id"));
+        if (!scope.ok) return Response.json({ error: scope.error }, { status: scope.status, headers: corsHeaders });
+        const tenantId = scope.tenantId;
         try {
           const customMissions = await env.RADAR_DB.prepare(
-            "SELECT * FROM missions WHERE COALESCE(tenant_id,'founder') = ? ORDER BY created_at DESC"
+            "SELECT * FROM missions WHERE COALESCE(NULLIF(TRIM(tenant_id), ''), 'founder') = ? ORDER BY created_at DESC"
           ).bind(tenantId).all();
-          missions = customMissions.results || [];
-        } catch {
-          try {
-            const all = await env.RADAR_DB.prepare("SELECT * FROM missions ORDER BY created_at DESC LIMIT 50").all();
-            missions = all.results || [];
-          } catch { /* ok */ }
-        }
-        try {
           const dailyMissions = await env.RADAR_DB.prepare(
-            "SELECT * FROM daily_missions WHERE COALESCE(tenant_id,'founder') = ? ORDER BY day DESC LIMIT 30"
+            "SELECT * FROM daily_missions WHERE COALESCE(NULLIF(TRIM(tenant_id), ''), 'founder') = ? ORDER BY day DESC LIMIT 30"
           ).bind(tenantId).all();
-          daily = dailyMissions.results || [];
-        } catch {
-          try {
-            const dailyMissions = await env.RADAR_DB.prepare(
-              "SELECT * FROM daily_missions ORDER BY day DESC LIMIT 30"
-            ).all();
-            daily = dailyMissions.results || [];
-          } catch (e2: any) {
-            console.warn("[GET /missions]", e2?.message || e2);
-          }
+          return Response.json({ missions: customMissions.results || [], daily_missions: dailyMissions.results || [] }, { headers: corsHeaders });
+        } catch (e: any) {
+          console.warn("[GET /missions]", e?.message || e);
+          return Response.json({ missions: [], daily_missions: [], error: "missions_unavailable" }, { status: 503, headers: corsHeaders });
         }
-        return Response.json({ missions, daily_missions: daily }, { headers: corsHeaders });
       }
 
       if ((path === "/missions" || path === "/api/missions") && method === "POST") {
+        const auth = resolveTenantAuthContext(request, env, serviceKey, validSessionHash);
         const body: any = await request.json().catch(() => ({}));
+        const scope = resolveTenantScope(auth, body.tenant_id);
+        if (!scope.ok) return Response.json({ error: scope.error }, { status: scope.status, headers: corsHeaders });
         const id = body.id || `mission_${crypto.randomUUID().replace(/-/g, "")}`;
-        const tenantId = body.tenant_id || "founder";
+        const tenantId = scope.tenantId;
         const name = body.name || "Default Mission";
         const goal = body.goal || "Find high-converting customers";
         const status = body.status || "active";
         const markets = JSON.stringify(body.markets || []);
         const icp = JSON.stringify(body.icp || {});
         const budget = JSON.stringify(body.budget || {});
-        const targetQualified = body.target_qualified || 5;
-        const targetOutreach = body.target_outreach || 5;
+        const targetQualified = body.target_qualified ?? 5;
+        const targetOutreach = body.target_outreach ?? 5;
         const nowIso = new Date().toISOString();
 
         try {
-          await env.RADAR_DB.prepare(`
+          const persisted = await env.RADAR_DB.prepare(`
             INSERT INTO missions (id, tenant_id, name, goal, status, markets_json, icp_json, budget_json, target_qualified, target_outreach, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
@@ -1710,26 +1699,60 @@ export default {
               target_qualified = excluded.target_qualified,
               target_outreach = excluded.target_outreach,
               updated_at = excluded.updated_at
+            WHERE COALESCE(NULLIF(TRIM(missions.tenant_id), ''), 'founder') = excluded.tenant_id
           `).bind(id, tenantId, name, goal, status, markets, icp, budget, targetQualified, targetOutreach, nowIso, nowIso).run();
-
-          return Response.json({ success: true, id, message: "Mission saved" }, { headers: corsHeaders });
+          if (Number((persisted as any)?.meta?.changes ?? 0) === 0) {
+            return Response.json({ error: "mission_id_conflict" }, { status: 409, headers: corsHeaders });
+          }
+          return Response.json({ success: true, id, tenant_id: tenantId, message: "Mission saved" }, { headers: corsHeaders });
         } catch (e: any) {
           return Response.json({ error: e.message }, { status: 500, headers: corsHeaders });
         }
       }
 
-      // 8d. Radar Settings Endpoints
       if ((path === "/api/settings" || path === "/radar_settings" || path === "/api/radar-settings") && method === "GET") {
-        const tenantId = url.searchParams.get("tenant_id") || "founder";
+        const auth = resolveTenantAuthContext(request, env, serviceKey, validSessionHash);
+        const scope = resolveTenantScope(auth, url.searchParams.get("tenant_id"));
+        if (!scope.ok) return Response.json({ error: scope.error }, { status: scope.status, headers: corsHeaders });
         try {
-          const settings = await env.RADAR_DB.prepare("SELECT * FROM radar_settings WHERE tenant_id = ?").bind(tenantId).all();
+          const settings = await env.RADAR_DB.prepare(
+            "SELECT * FROM radar_settings WHERE COALESCE(NULLIF(TRIM(tenant_id), ''), 'founder') = ?"
+          ).bind(scope.tenantId).all();
           return Response.json(settings.results || [], { headers: corsHeaders });
-        } catch (e) {
-          return Response.json([], { headers: corsHeaders });
+        } catch (e: any) {
+          return Response.json({ error: "settings_unavailable" }, { status: 503, headers: corsHeaders });
         }
       }
 
       if ((path === "/api/settings" || path === "/radar_settings" || path === "/api/radar-settings") && method === "POST") {
+        const auth = resolveTenantAuthContext(request, env, serviceKey, validSessionHash);
+        const body: any = await request.json().catch(() => ({}));
+        const scope = resolveTenantScope(auth, body.tenant_id);
+        if (!scope.ok) return Response.json({ error: scope.error }, { status: scope.status, headers: corsHeaders });
+        const tenantId = scope.tenantId;
+        const key = body.key || body.setting_key;
+        const value = body.value !== undefined ? body.value : body.setting_value;
+        if (!key) return Response.json({ error: "Missing setting key" }, { status: 400, headers: corsHeaders });
+        const id = `set_${tenantId}_${key}`;
+        const nowIso = new Date().toISOString();
+        try {
+          const persisted = await env.RADAR_DB.prepare(`
+            INSERT INTO radar_settings (id, tenant_id, setting_key, setting_value_json, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+              setting_value_json = excluded.setting_value_json,
+              updated_at = excluded.updated_at
+            WHERE COALESCE(NULLIF(TRIM(radar_settings.tenant_id), ''), 'founder') = excluded.tenant_id
+          `).bind(id, tenantId, key, JSON.stringify(value), nowIso, nowIso).run();
+          if (Number((persisted as any)?.meta?.changes ?? 0) === 0) {
+            return Response.json({ error: "setting_scope_conflict" }, { status: 409, headers: corsHeaders });
+          }
+          return Response.json({ success: true, tenant_id: tenantId, key }, { headers: corsHeaders });
+        } catch (e: any) {
+          return Response.json({ error: e.message }, { status: 500, headers: corsHeaders });
+        }
+      }
+
         const body: any = await request.json().catch(() => ({}));
         const tenantId = body.tenant_id || "founder";
         const key = body.key || body.setting_key;
