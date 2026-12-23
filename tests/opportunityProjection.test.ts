@@ -54,6 +54,38 @@ describe("projectProspectOpportunity", () => {
   });
 });
 
+
+  it("does not backfill legacy Tenant metrics or expected value without a version marker", () => {
+    const projected = projectProspectOpportunity({
+      mode: "tenant",
+      tenant_id: "tenant_custom_01",
+      score: 88,
+      fit_score: 90,
+      intent_score: 80,
+      pain_score: 70,
+      ability_to_pay_score: 60,
+      contactability_score: 75,
+      timing_score: 100,
+      evidence_score: 85,
+      signal_freshness_score: 95,
+      expected_value: 2200,
+      decision_state: "actionable",
+    });
+    assert.ok(projected);
+    assert.equal(projected.strategic_score, 88);
+    assert.equal(projected.fit_score, null);
+    assert.equal(projected.intent_score, null);
+    assert.equal(projected.pain_score, null);
+    assert.equal(projected.ability_to_pay_score, null);
+    assert.equal(projected.contactability_score, null);
+    assert.equal(projected.timing_score, null);
+    assert.equal(projected.evidence_score, null);
+    assert.equal(projected.signal_freshness_score, null);
+    assert.equal(projected.expected_value, null);
+    assert.equal(projected.decision_state, "identified");
+    assert.match(String(projected.why_now_json), /tenant_metrics_version/);
+  });
+
 describe("buildTenantOpportunityMetrics", () => {
   it("keeps purchase intent, pain, ability to pay and freshness unknown", () => {
     const metrics = buildTenantOpportunityMetrics({
