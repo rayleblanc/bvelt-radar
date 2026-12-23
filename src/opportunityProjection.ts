@@ -143,7 +143,7 @@ export function sanitizeTenantOpportunityForResponse<T extends Record<string, an
 
   const terminalStates = new Set(["closed_won", "closed_discarded", "actionable_replied", "in_demo", "dispatched"]);
   const nextDecisionState = terminalStates.has(String(row.decision_state || "")) ? row.decision_state : "identified";
-  return {
+  const sanitized: Record<string, any> = {
     ...row,
     fit_score: null,
     intent_score: null,
@@ -155,18 +155,37 @@ export function sanitizeTenantOpportunityForResponse<T extends Record<string, an
     signal_freshness_score: null,
     expected_value: null,
     commercial_value_band: "unknown",
+    confidence_score: null,
     decision_state: nextDecisionState,
     why_now_json: JSON.stringify({
       ...metadata,
       tenant_metrics_version: 0,
       metrics_status: "UNKNOWN",
       score_semantics: "tenant_market_priority_heuristic",
+      legacy_signal_tags_unverified: Array.isArray(metadata.signals),
       buyer_intent_status: "UNKNOWN",
       buyer_pain_status: "UNKNOWN",
       ability_to_pay_status: "UNKNOWN",
       expected_value_status: "UNKNOWN"
     })
-  } as T;
+  };
+  if ("score_breakdown" in row) {
+    sanitized.score_breakdown = JSON.stringify({
+      tenant_metrics_version: 0,
+      status: "UNKNOWN",
+      score_semantics: "tenant_market_priority_heuristic"
+    });
+  }
+  if ("pain_hypothesis_json" in row) {
+    sanitized.pain_hypothesis_json = JSON.stringify({
+      mode: "tenant_buyer",
+      buyer_fit_status: "UNVERIFIED",
+      buyer_intent_status: "UNKNOWN",
+      buyer_pain_status: "UNKNOWN",
+      ability_to_pay_status: "UNKNOWN"
+    });
+  }
+  return sanitized as T;
 }
 export type TenantEvidenceBreakdownInput = {
   recentPermitCount: number;
