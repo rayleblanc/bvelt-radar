@@ -1436,39 +1436,16 @@ export default {
 
       // 8b. Opportunity Intelligence Endpoints
       if ((path === "/opportunities" || path === "/api/opportunities") && method === "GET") {
-        const limit = parseInt(url.searchParams.get("limit") || "100", 10);
-        const tenantId = url.searchParams.get("tenant_id");
+        const auth = resolveTenantAuthContext(request, env, serviceKey, validSessionHash);
+        const scope = resolveTenantScope(auth, url.searchParams.get("tenant_id"));
+        if (!scope.ok) return Response.json({ error: scope.error }, { status: scope.status, headers: corsHeaders });
+        const scopeTenant = scope.tenantId;
+        const limit = Math.min(200, Math.max(1, parseInt(url.searchParams.get("limit") || "100", 10) || 100));
         const minScore = parseInt(url.searchParams.get("min_score") || "0", 10);
-        // Founder UI omits tenant_id → scope founder only (never mix tenants)
-        const scopeTenant = (tenantId || "founder").trim() || "founder";
 
-        // Normaliza tenant_id: en SQLite COALESCE('','founder') NO corrige string vacío.
-        // También repara filas huérfanas alineando tenant_id al del prospecto.
-        try {
-          await ensureOpportunitiesSchema(env.RADAR_DB);
-          await env.RADAR_DB.prepare(`
-            UPDATE opportunities
-            SET tenant_id = 'founder'
-            WHERE tenant_id IS NULL OR TRIM(tenant_id) = '' OR LOWER(TRIM(tenant_id)) = 'null'
-          `).run();
-          // Alinear tenant_id de la oportunidad al del prospecto cuando el prospecto tiene tenant real
-          await env.RADAR_DB.prepare(`
-            UPDATE opportunities
-            SET tenant_id = (
-              SELECT COALESCE(NULLIF(TRIM(p.tenant_id), ''), 'founder')
-              FROM prospects p WHERE p.id = opportunities.prospect_id
-            )
-            WHERE prospect_id IS NOT NULL
-              AND EXISTS (
-                SELECT 1 FROM prospects p
-                WHERE p.id = opportunities.prospect_id
-                  AND COALESCE(NULLIF(TRIM(p.tenant_id), ''), 'founder')
-                      != COALESCE(NULLIF(TRIM(opportunities.tenant_id), ''), 'founder')
-              )
-          `).run();
-        } catch (normErr: any) {
-          console.warn("[GET /opportunities] tenant normalize:", normErr?.message || normErr);
-        }
+        // Schema compatibility only. GET must not silently reassign opportunity ownership.
+        try { await ensureOpportunitiesSchema(env.RADAR_DB); }
+        catch (schemaErr: any) { console.warn("[GET /opportunities] schema check:", schemaErr?.message || schemaErr); }
 
         // Auto-curación si el scope sigue vacío
         try {
@@ -1509,7 +1486,7 @@ export default {
                          p.website as prospect_website, p.phone as prospect_phone, p.email as prospect_email,
                          p.status as prospect_status, p.draft_subject, p.draft_body
                   FROM opportunities o
-                  LEFT JOIN prospects p ON o.prospect_id = p.id
+                  LEFT JOIN prospects p ON o.prospect_id = p.id AND COALESCE(NULLIF(TRIM(p.tenant_id), ''), 'founder') = COALESCE(NULLIF(TRIM(o.tenant_id), ''), 'founder')
                   WHERE COALESCE(o.strategic_score, 0) >= ?
                     AND COALESCE(NULLIF(TRIM(o.tenant_id), ''), 'founder') = ?
                   ORDER BY COALESCE(o.strategic_score, 0) DESC, o.created_at DESC LIMIT ?`,
@@ -1527,11 +1504,12 @@ export default {
                          p.website as prospect_website, p.phone as prospect_phone, p.email as prospect_email,
                          p.status as prospect_status, p.draft_subject, p.draft_body
                   FROM opportunities o
-                  INNER JOIN prospects p ON o.prospect_id = p.id
+                  INNER JOIN prospects p ON o.prospect_id = p.id AND COALESCE(NULLIF(TRIM(p.tenant_id), ''), 'founder') = COALESCE(NULLIF(TRIM(o.tenant_id), ''), 'founder')
                   WHERE COALESCE(NULLIF(TRIM(p.tenant_id), ''), 'founder') = ?
+                    AND COALESCE(NULLIF(TRIM(o.tenant_id), ''), 'founder') = ?
                     AND COALESCE(p.score, p.opportunity_score, o.strategic_score, 0) >= ?
                   ORDER BY COALESCE(o.strategic_score, p.score, 0) DESC LIMIT ?`,
-            binds: [scopeTenant, minScore, limit],
+            binds: [scopeTenant, scopeTenant, minScore, limit],
           },
           {
             sql: `SELECT * FROM opportunities
@@ -1545,7 +1523,8 @@ export default {
             const res = await env.RADAR_DB.prepare(a.sql).bind(...a.binds).all();
             const rows = res.results || [];
             if (rows.length > 0 || a === attempts[attempts.length - 1]) {
-              return Response.json(rows, { headers: corsHeaders });
+              const safeRows = scopeTenant === "founder" ? rows : rows.map((row: any) => sanitizeTenantOpportunityForResponse(row));
+              return Response.json(safeRows, { headers: corsHeaders });
             }
           } catch (e: any) {
             console.warn("[GET /opportunities]", e?.message || e);
