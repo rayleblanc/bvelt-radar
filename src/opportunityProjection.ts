@@ -54,3 +54,47 @@ export function projectProspectOpportunity(prospect: Record<string, any>): Oppor
     priority_tier: boundedScore >= 80 ? "high" : boundedScore >= 55 ? "medium" : "low",
   };
 }
+export type TenantOpportunityMetricInput = {
+  strategicScore: unknown;
+  buyerFitPoints: unknown;
+  contactPoints: unknown;
+  observedEvidenceCount: number;
+  hasWebsite: boolean;
+  hasRecentPermitEvidence: boolean;
+};
+
+/**
+ * Tenant buyer discovery does not measure purchase intent, buyer pain,
+ * financial capacity or general signal freshness. Keep those dimensions
+ * UNKNOWN; the separate market-signal points stay in the explanation JSON.
+ */
+export function buildTenantOpportunityMetrics(input: TenantOpportunityMetricInput): OpportunityProjection | null {
+  const strategic = finiteNumber(input.strategicScore);
+  if (strategic === null) return null;
+  const boundedScore = Math.max(0, Math.min(100, Math.round(strategic)));
+  const buyerFitPoints = finiteNumber(input.buyerFitPoints) ?? 0;
+  const contactPoints = finiteNumber(input.contactPoints) ?? 0;
+  const evidenceCount = Number.isFinite(input.observedEvidenceCount)
+    ? Math.max(0, Math.floor(input.observedEvidenceCount))
+    : 0;
+  const evidenceScore = evidenceCount > 0 || input.hasWebsite
+    ? Math.min(100, evidenceCount * 20 + (input.hasWebsite ? 20 : 0))
+    : null;
+
+  return {
+    strategic_score: boundedScore,
+    fit_score: Math.max(0, Math.min(100, Math.round((buyerFitPoints / 40) * 100))),
+    intent_score: null,
+    pain_score: null,
+    ability_to_pay_score: null,
+    contactability_score: Math.max(0, Math.min(100, Math.round((contactPoints / 25) * 100))),
+    timing_score: input.hasRecentPermitEvidence ? 100 : null,
+    evidence_score: evidenceScore,
+    signal_freshness_score: null,
+    expected_value: null,
+    decision_state: "identified",
+    why_now_json: null,
+    priority_tier: boundedScore >= 75 ? "high" : boundedScore >= 50 ? "medium" : "low",
+  };
+}
+
