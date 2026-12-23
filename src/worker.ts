@@ -16,6 +16,7 @@ import { validateDiscoveryPayload } from './discoveryPayload.js';
 import { normalizeResendDeliveryEvent, resolveAmbiguousResendBounce, shouldApplyResendProspectEvent, shouldBlockBulkResendBounceRetry, verifySvixWebhookSignature } from './resendWebhookSecurity.js';
 import { TENANT_TARGET_MAP, resolveTenantBuyerSegmentsForProfile } from "./tenantBuyerSegments.js";
 import { validateTenantProfileContract } from './tenantProfileContract.js';
+import { projectProspectOpportunity } from './opportunityProjection.js';
 import { getAlerts, tradeForEvent, eventAppliesToTrade, WeatherAlert } from './weatherSignals';
 import { dispatchEmail, normalizeOutreachBody, BVELT_SITE, EmailDispatchResult, inspectOutboundEmailAuth } from './emailDispatcher';
 import { auditDomainSecurityAndMx, auditWebsitePerformance, auditCityWeatherEmergency } from './openAudits';
@@ -1477,39 +1478,22 @@ export default {
           if (!cnt || Number(cnt.c) === 0) {
             const ps = await env.RADAR_DB.prepare(`
               SELECT id, name, city, trade, score, opportunity_score, tenant_id, expected_value,
-                     fit_score, intent_score, pain_score, decision_state, why_now_json
+                     fit_score, intent_score, pain_score, ability_to_pay_score, contactability_score,
+                     timing_score, evidence_score, signal_freshness_score, decision_state, why_now_json
               FROM prospects
               WHERE COALESCE(NULLIF(TRIM(tenant_id), ''), 'founder') = ?
                 AND COALESCE(score, opportunity_score, 0) >= 40
                 AND status NOT IN ('discarded','suppressed','blocked','disqualified')
               ORDER BY COALESCE(score, opportunity_score, 0) DESC LIMIT 12
             `).bind(scopeTenant).all();
-            const nowIso = new Date().toISOString();
             for (const pr of (ps.results || []) as any[]) {
-              const strat = Math.round(pr.opportunity_score || pr.score || 50);
-              const tid = scopeTenant;
-              const ttl = `${pr.name} — ${pr.trade || "service"} (${pr.city || ""})`;
-              try {
-                await env.RADAR_DB.prepare(`
-                  INSERT OR IGNORE INTO opportunities (
-                    id, prospect_id, tenant_id, mode, title, first_seen_at, last_seen_at, status, strategic_score,
-                    fit_score, intent_score, pain_score, expected_value, decision_state, why_now_json, priority_tier, created_at, updated_at
-                  ) VALUES (?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                `).bind(
-                  `opp_${pr.id}`, pr.id, tid, tid === "founder" ? "founder" : "tenant", ttl, nowIso, nowIso, strat,
-                  pr.fit_score || strat, pr.intent_score || Math.round(strat * 0.8), pr.pain_score || 50,
-                  pr.expected_value || 0, pr.decision_state || "identified", pr.why_now_json || null,
-                  strat >= 80 ? "high" : strat >= 55 ? "medium" : "low", nowIso, nowIso
-                ).run();
-              } catch {
-                try {
-                  await env.RADAR_DB.prepare(`
-                    INSERT OR IGNORE INTO opportunities (id, prospect_id, tenant_id, mode, title, first_seen_at, last_seen_at, strategic_score, priority_tier, created_at, updated_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                  `).bind(`opp_${pr.id}`, pr.id, tid, tid === "founder" ? "founder" : "tenant", ttl, nowIso, nowIso, strat,
-                    strat >= 80 ? "high" : strat >= 55 ? "medium" : "low", nowIso, nowIso).run();
-                } catch { /* sigue */ }
-              }
+              const projection = projectProspectOpportunity(pr);
+              if (!projection) continue;
+              await upsertOpportunity(env.RADAR_DB, {
+                id: `opp_${pr.id}`, prospect_id: pr.id, tenant_id: scopeTenant,
+                title: `${pr.name} — ${pr.trade || "service"} (${pr.city || ""})`,
+                ...projection,
+              });
             }
           }
         } catch (healErr: any) {
@@ -1646,25 +1630,13 @@ export default {
               const already = await env.RADAR_DB.prepare(`SELECT id FROM opportunities WHERE id = ? OR prospect_id = ? LIMIT 1`).bind(oppId, p.id).first();
               if (already) { skippedExisting++; continue; }
             } catch {}
-            const stratScore = Math.round(Number(p.opportunity_score || p.score || 50));
+            const projection = projectProspectOpportunity(p);
+            if (!projection) { failed++; errors.push("missing strategic score " + p.id); continue; }
             try {
               const ok = await upsertOpportunity(env.RADAR_DB, {
                 id: oppId, prospect_id: p.id, tenant_id: scopeTenant,
-                mode: scopeTenant === "founder" ? "founder" : "tenant",
                 title: `${p.name} — ${p.trade || "service"} (${p.city || ""})`,
-                strategic_score: stratScore,
-                fit_score: Number(p.fit_score || stratScore),
-                intent_score: Number(p.intent_score || Math.round(stratScore * 0.8)),
-                pain_score: Number(p.pain_score || Math.round(stratScore * 0.7)),
-                ability_to_pay_score: Number(p.ability_to_pay_score || 60),
-                contactability_score: Number(p.contactability_score || 70),
-                timing_score: Number(p.timing_score || 50),
-                evidence_score: Number(p.evidence_score || 50),
-                signal_freshness_score: Number(p.signal_freshness_score || 80),
-                expected_value: Number(p.expected_value || Math.round(stratScore * 25)),
-                decision_state: String(p.decision_state || "identified"),
-                why_now_json: p.why_now_json || null,
-                priority_tier: stratScore >= 80 ? "high" : stratScore >= 55 ? "medium" : "low",
+                ...projection,
               });
               if (ok) created++; else { failed++; errors.push("upsert false " + p.id); }
             } catch (e: any) {
@@ -3442,38 +3414,24 @@ export default {
         await ensureOpportunitiesSchema(env.RADAR_DB);
         const rows = await env.RADAR_DB.prepare(`
           SELECT id, name, city, trade, score, opportunity_score, tenant_id, expected_value,
-                 fit_score, intent_score, pain_score, decision_state, why_now_json
+                 fit_score, intent_score, pain_score, ability_to_pay_score, contactability_score,
+                 timing_score, evidence_score, signal_freshness_score, decision_state, why_now_json
           FROM prospects
-          WHERE COALESCE(score, opportunity_score, 0) >= 45
+          WHERE COALESCE(NULLIF(TRIM(tenant_id), ''), 'founder') = 'founder'
+            AND COALESCE(score, opportunity_score, 0) >= 45
             AND status NOT IN ('discarded','suppressed','blocked','disqualified')
           ORDER BY COALESCE(score, opportunity_score, 0) DESC LIMIT 12
         `).all();
-        const nowIso = new Date().toISOString();
         let n = 0;
         for (const p of (rows.results || []) as any[]) {
-          const oppId = `opp_${p.id}`;
-          const stratScore = Math.round(p.opportunity_score || p.score || 50);
-          const tenantId = p.tenant_id || "founder";
-          const title = `${p.name} — ${p.trade || "service"} (${p.city || ""})`;
-          try {
-            await env.RADAR_DB.prepare(`
-              INSERT OR IGNORE INTO opportunities (
-                id, prospect_id, tenant_id, mode, title,
-                first_seen_at, last_seen_at, status, strategic_score,
-                fit_score, intent_score, pain_score, expected_value,
-                decision_state, why_now_json, priority_tier, created_at, updated_at
-              ) VALUES (?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            `).bind(
-              oppId, p.id, tenantId, tenantId === "founder" ? "founder" : "tenant", title,
-              nowIso, nowIso, stratScore,
-              p.fit_score || stratScore, p.intent_score || Math.round(stratScore * 0.8),
-              p.pain_score || 50, p.expected_value || 0,
-              p.decision_state || "identified", p.why_now_json || null,
-              stratScore >= 80 ? "high" : stratScore >= 55 ? "medium" : "low",
-              nowIso, nowIso
-            ).run();
-            n++;
-          } catch { /* skip */ }
+          const projection = projectProspectOpportunity(p);
+          if (!projection) continue;
+          const ok = await upsertOpportunity(env.RADAR_DB, {
+            id: `opp_${p.id}`, prospect_id: p.id, tenant_id: "founder",
+            title: `${p.name} — ${p.trade || "service"} (${p.city || ""})`,
+            ...projection,
+          });
+          if (ok) n++;
         }
         console.log(`[Radar Cron] Self-heal opportunities created: ${n}`);
       } catch (e) {
@@ -6070,15 +6028,15 @@ async function upsertOpportunity(
     mode?: string;
     title: string;
     strategic_score: number;
-    fit_score?: number;
-    intent_score?: number;
-    pain_score?: number;
-    ability_to_pay_score?: number;
-    contactability_score?: number;
-    timing_score?: number;
-    evidence_score?: number;
-    signal_freshness_score?: number;
-    expected_value?: number;
+    fit_score?: number | null;
+    intent_score?: number | null;
+    pain_score?: number | null;
+    ability_to_pay_score?: number | null;
+    contactability_score?: number | null;
+    timing_score?: number | null;
+    evidence_score?: number | null;
+    signal_freshness_score?: number | null;
+    expected_value?: number | null;
     decision_state?: string;
     why_now_json?: string | null;
     priority_tier?: string;
@@ -6105,8 +6063,15 @@ async function upsertOpportunity(
     console.warn("[upsertOpportunity] prospect scope lookup failed:", scopeError?.message || scopeError);
     return false; // fail closed: do not write an unverified scope
   }
+  const requestedTenantId = String(opts.tenant_id || "founder").trim() || "founder";
+  if (canonicalTenantId !== requestedTenantId) {
+    console.warn("[upsertOpportunity] tenant scope mismatch; refusing opportunity write:", opts.prospect_id);
+    return false;
+  }
   const mode = canonicalTenantId === "founder" ? "founder" : "tenant";
-  const s = Math.round(opts.strategic_score || 50);
+  const strategicScore = Number(opts.strategic_score);
+  if (!Number.isFinite(strategicScore)) return false;
+  const s = Math.max(0, Math.min(100, Math.round(strategicScore)));
   try {
     await db.prepare(`
       INSERT INTO opportunities (
@@ -6139,11 +6104,11 @@ async function upsertOpportunity(
     `).bind(
       opts.id, opts.prospect_id, canonicalTenantId, mode, opts.title,
       nowIso, nowIso, "open", s,
-      opts.fit_score ?? s, opts.intent_score ?? Math.round(s * 0.8),
-      opts.pain_score ?? Math.round(s * 0.7), opts.ability_to_pay_score ?? 60,
-      opts.contactability_score ?? 70, opts.timing_score ?? 50,
-      opts.evidence_score ?? 50, opts.signal_freshness_score ?? 80,
-      opts.expected_value ?? 0, opts.decision_state || "identified",
+      opts.fit_score ?? null, opts.intent_score ?? null,
+      opts.pain_score ?? null, opts.ability_to_pay_score ?? null,
+      opts.contactability_score ?? null, opts.timing_score ?? null,
+      opts.evidence_score ?? null, opts.signal_freshness_score ?? null,
+      opts.expected_value ?? null, opts.decision_state || "identified",
       opts.why_now_json ?? null,
       opts.priority_tier || (s >= 80 ? "high" : s >= 55 ? "medium" : "low"),
       nowIso, nowIso
@@ -6158,15 +6123,15 @@ async function upsertOpportunity(
         id: opts.id, prospect_id: opts.prospect_id,
         tenant_id: canonicalTenantId, mode, title: opts.title,
         first_seen_at: nowIso, last_seen_at: nowIso, status: "open",
-        strategic_score: s, fit_score: opts.fit_score ?? s,
-        intent_score: opts.intent_score ?? Math.round(s * 0.8),
-        pain_score: opts.pain_score ?? Math.round(s * 0.7),
-        ability_to_pay_score: opts.ability_to_pay_score ?? 60,
-        contactability_score: opts.contactability_score ?? 70,
-        timing_score: opts.timing_score ?? 50,
-        evidence_score: opts.evidence_score ?? 50,
-        signal_freshness_score: opts.signal_freshness_score ?? 80,
-        expected_value: opts.expected_value ?? 0,
+        strategic_score: s, fit_score: opts.fit_score ?? null,
+        intent_score: opts.intent_score ?? null,
+        pain_score: opts.pain_score ?? null,
+        ability_to_pay_score: opts.ability_to_pay_score ?? null,
+        contactability_score: opts.contactability_score ?? null,
+        timing_score: opts.timing_score ?? null,
+        evidence_score: opts.evidence_score ?? null,
+        signal_freshness_score: opts.signal_freshness_score ?? null,
+        expected_value: opts.expected_value ?? null,
         decision_state: opts.decision_state || "identified",
         why_now_json: opts.why_now_json ?? null,
         priority_tier: opts.priority_tier || (s >= 80 ? "high" : s >= 55 ? "medium" : "low"),
@@ -7521,7 +7486,7 @@ async function handleScoreJob(job: RadarJobMessage, env: Env): Promise<void> {
     const tenantId = job.tenant_id || prospect.tenant_id || "founder";
     const title = `${prospect.name} — ${prospect.trade} (${prospect.city})`;
     const nowIso = new Date().toISOString();
-    const stratScore = Math.round(strat.strategic_score || finalScore || 50);
+    const stratScore = Math.max(0, Math.min(100, Math.round(Number(strat.strategic_score))));
     const priority = strat.priority_tier || (stratScore >= 80 ? "high" : stratScore >= 55 ? "medium" : "low");
 
     await upsertOpportunity(env.RADAR_DB, {
@@ -7530,15 +7495,15 @@ async function handleScoreJob(job: RadarJobMessage, env: Env): Promise<void> {
       tenant_id: tenantId,
       title,
       strategic_score: stratScore,
-      fit_score: strat.fit_score || stratScore,
-      intent_score: strat.intent_score || Math.round(stratScore * 0.8),
-      pain_score: strat.pain_score || Math.round(stratScore * 0.7),
-      ability_to_pay_score: strat.ability_to_pay_score || 60,
-      contactability_score: strat.contactability_score || 70,
-      timing_score: strat.timing_score || 50,
-      evidence_score: strat.evidence_score || 50,
-      signal_freshness_score: strat.signal_freshness_score || 80,
-      expected_value: strat.expected_value || finalScore || 0,
+      fit_score: strat.fit_score,
+      intent_score: strat.intent_score,
+      pain_score: strat.pain_score,
+      ability_to_pay_score: strat.ability_to_pay_score,
+      contactability_score: strat.contactability_score,
+      timing_score: strat.timing_score,
+      evidence_score: strat.evidence_score,
+      signal_freshness_score: strat.signal_freshness_score,
+      expected_value: strat.expected_value,
       decision_state: strat.decision_state || "identified",
       why_now_json: strat.why_now_json || JSON.stringify({ signals: signalTags }),
       priority_tier: priority
@@ -7555,7 +7520,7 @@ async function handleScoreJob(job: RadarJobMessage, env: Env): Promise<void> {
         `).bind(
           sigId, oppId, fact,
           strat.why_now?.distinctions?.inferences?.[0] || null,
-          strat.signal_freshness_score || 80, nowIso, nowIso
+          strat.signal_freshness_score, nowIso, nowIso
         ).run();
       }
       const actionId = `act_${crypto.randomUUID().replace(/-/g, "")}`;
