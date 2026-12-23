@@ -418,3 +418,13 @@ Three separate opportunity materialization paths (GET /api/opportunities auto-he
 - Existing historical zero-valued dimension columns may be ambiguous because migrations declared defaults of 0. The new projection preserves explicit stored zeros and does not fabricate new ones, but legacy default-zero records need a read-only audit against score_breakdown/signals/evidence before deciding whether each zero is a real computed value or an unassessed default. Do not bulk-null production data without per-record provenance.
 - `calculateStrategicScores` remains a deterministic heuristic. It is not a calibrated probability model; ability-to-pay is a proxy, not verified financial capacity. UI/reporting must preserve these caveats until outcome-based calibration exists.
 - E2E Tenant lifecycle, BEM acknowledgement/receipt/read-back and authenticated tenant isolation remain unproven. No deployment or end-to-end readiness claim until exact-SHA build and read-back complete.
+
+
+## 2026-12-23 — RTA-001 exact-SHA build and production read-back
+- Exact SHA `9c1306e800bfd4ad7836ca72fcb76575fb7f2f28` Cloudflare release build `8632a761-57d3-4620-94e4-e8532f65c31e` completed SUCCESS.
+- `npm audit --audit-level=moderate`: 0 vulnerabilities after pinning transitive `postcss-selector-parser@6.1.6` in package-lock (GHSA-67xj-gfww-g738 remediation).
+- `npm run lint`/TypeScript PASS; `src/test_radar.ts` custom suite **106/106 PASS**; Node tests **63/63 PASS**, including `tests/opportunityProjection.test.ts` four regression cases; production build PASS.
+- Deployment read-back confirms Worker version `819a4920-ac94-4b36-aa4c-14278cf51640`, deployment `4686098f-b520-4502-9b63-4817e3c534fc`, 100% traffic. This replaces the prior 2026-12-06 deployed version checkpoint.
+- No D1 data migration, bulk correction, queue enqueue, tenant signup, outreach, email, Telegram or other customer-side effect was performed. Code path changed only.
+- Follow-up read-only audit required for historical zero-valued metric columns: legacy schema defaults of 0 may not distinguish computed zero from not-assessed default. Do not bulk-null historical records without provenance.
+- E2E Tenant onboarding, authenticated isolation, BEM receipt/read-back, live discovery coverage/precision/recall and outcome calibration remain NOT_TESTED.
