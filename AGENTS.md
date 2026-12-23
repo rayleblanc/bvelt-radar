@@ -379,3 +379,13 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - Cloudflare deployment read-back: deployment `4686098f-b520-4502-9b63-4817e3c534fc`; Worker version `819a4920-ac94-4b36-aa4c-14278cf51640` at **100% traffic**. No D1 migration or D1 data mutation was part of this release.
 - Stale pre-fix builds were cancelled; the earlier build `ff15babd...` failed at npm audit on 6.1.5 before code tests. It is not the result for the released SHA.
 - Still NOT_TESTED: authenticated Tenant journey, BEM receipt/read-back, live provider discovery precision/recall, and tenant A→logout→tenant B browser isolation. Release gate passing does not certify E2E or outcome calibration.
+
+
+## 37. Tenant buyer semantics — 2026-12-23
+- Tenant score `senal` is a market/entity signal (e.g. recent permits or a name hint for property/facility/HOA/GC), not buyer purchase intent. Store it in `score_breakdown.market_signal` and `why_now_json.market_signal_*`; keep `intent_score = NULL` until an explicit intent event is observed.
+- Tenant buyer fit is a potential relationship, not a verified buyer. Copy and state must say “potential buyer candidate”; never “recurring B2B client” from name keywords alone.
+- Tenant mode does not observe buyer pain, financial capacity or general freshness. Persist `pain_score`, `ability_to_pay_score`, `signal_freshness_score`, and unobserved `timing_score` as NULL, not 0. A verified active permit signal within 90 days may set timing_score=100; it does not set intent_score.
+- `evidence_score` is a bounded evidence-coverage heuristic from observed Tenant signals and a real website; it is not a calibrated probability. `confidence_score` remains heuristic and must not be described as probability.
+- Tenant `commercial_value_band` remains `unknown` and `expected_value` NULL until evidence and economic inputs support a model. Strategic priority score is not commercial value or revenue.
+- Tenant candidate `decision_state` remains `identified` pending human validation; high priority tier is a review order, not authorization to contact or proof of buyer intent.
+- Code checkpoint: `aa9d30b7ed03439e68391d65f04c0c0114aa4ec2`; exact-SHA Cloudflare release build `9e39f4e3-5eac-4eae-a175-4a84b8a71487` was queued at this checkpoint. Do not claim release/deploy until it passes all gates and active version read-back.
