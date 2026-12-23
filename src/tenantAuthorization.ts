@@ -23,3 +23,26 @@ export function resolveTenantScope(
   if (!auth.canAccessTenant(tenantId)) return { ok: false, status: 403, error: "tenant_scope_forbidden" };
   return { ok: true, tenantId };
 }
+/** Routes whose handlers perform exact caller-tenant authorization themselves. */
+export function isTenantOpportunityRoute(method: unknown, path: unknown): boolean {
+  const verb = String(method || "").toUpperCase();
+  const pathname = String(path || "");
+  if (verb === "GET") {
+    return [
+      "/opportunities", "/api/opportunities",
+      "/missions", "/api/missions",
+      "/api/settings", "/radar_settings", "/api/radar-settings"
+    ].includes(pathname)
+      || pathname.startsWith("/opportunities/")
+      || pathname.startsWith("/api/opportunities/");
+  }
+  if (verb === "POST") {
+    return [
+      "/opportunities/backfill", "/api/opportunities/backfill",
+      "/missions", "/api/missions",
+      "/api/settings", "/radar_settings", "/api/radar-settings"
+    ].includes(pathname);
+  }
+  return false;
+}
+
