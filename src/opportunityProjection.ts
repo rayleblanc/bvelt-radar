@@ -168,4 +168,40 @@ export function sanitizeTenantOpportunityForResponse<T extends Record<string, an
     })
   } as T;
 }
+export type TenantEvidenceBreakdownInput = {
+  recentPermitCount: number;
+  hasContactForm: boolean;
+  hasLeadCapture: boolean;
+  hasQuoteRequest: boolean;
+  hasMultipleAreas: boolean;
+  hasValidatedEmail: boolean;
+  hasPhone: boolean;
+  hasWebsiteUrl: boolean;
+  matchesBuyerSegment: boolean;
+  distanceKm: number | null;
+};
+
+/** Keep source observations separate from entity-name and distance inferences. */
+export function buildTenantEvidenceBreakdown(input: TenantEvidenceBreakdownInput): {
+  observedFacts: string[];
+  inferences: string[];
+} {
+  const observedFacts: string[] = [];
+  const inferences: string[] = [];
+  if (Number.isFinite(input.recentPermitCount) && input.recentPermitCount >= 3) {
+    observedFacts.push(`${Math.floor(input.recentPermitCount)} public permit records were found in the last 90 days`);
+  }
+  if (input.hasContactForm) observedFacts.push("A public website contact form was detected");
+  if (input.hasLeadCapture) observedFacts.push("A public website lead-capture element was detected");
+  if (input.hasQuoteRequest) observedFacts.push("A public website quote/estimate request signal was detected");
+  if (input.hasMultipleAreas) observedFacts.push("The public website lists multiple service areas");
+  if (input.hasValidatedEmail) observedFacts.push("A direct email address passed the configured validation check");
+  if (input.hasPhone) observedFacts.push("A phone number is listed in the candidate record; ownership is not independently verified");
+  if (input.hasWebsiteUrl) observedFacts.push("A website URL is present in the candidate record; reachability is not confirmed");
+  if (input.matchesBuyerSegment) inferences.push("The entity name/trade resembles the configured buyer segment; buyer role and relationship are unverified");
+  if (input.distanceKm !== null && Number.isFinite(input.distanceKm)) {
+    inferences.push(`Approximate distance of ${input.distanceKm} km is derived from available coordinates`);
+  }
+  return { observedFacts, inferences };
+}
 
