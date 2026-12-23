@@ -451,3 +451,8 @@ Three separate opportunity materialization paths (GET /api/opportunities auto-he
 - Tenant market signal is not purchase intent; pain/ability/freshness/unobserved timing/expected value remain NULL. Candidate name matches are inferences, not observed buyer facts. Opportunity signal rows no longer use hardcoded confidence 0.85 or implicit freshness defaults for Tenant.
 - Evidence breakdown helper separates public observations from buyer-segment/distance inferences. BEM handoff now sends `score_semantics=tenant_market_priority_heuristic`; Bvelt receiver is being updated to persist that semantic alongside the numeric score.
 - Exact code SHA `90f29b9f1fc3fc83db0f6f4ec5b9cc58ff6d377a` Cloudflare build `08ae2b37-e69c-441c-8d08-58dba5adf178` queued; tests and deployment read-back pending.
+
+
+## 2026-12-23 — Runtime integration binding metadata
+- Cloudflare Worker settings expose configured binding names for Resend webhook signing secret, BEM Tenant ingest URL/key, Radar service key, Founder service key, D1, Queue, Geoapify, Groq and Gemini. Only binding names/types were inspected; secret values were not read.
+- This confirms configuration presence, not successful webhook signature validation or Tenant→BEM ingestion. Current D1 Tenant realm observed in aggregate audit is `tenant_custom_01`, not a canonical `bvelt_*` ID; sender intentionally refuses to forward non-canonical realm IDs. No live BEM ingest was triggered.
