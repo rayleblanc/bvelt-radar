@@ -7196,6 +7196,7 @@ async function handleScoreJob(job: RadarJobMessage, env: Env): Promise<void> {
   let variantId = "general_intro";
   let matchesSegment = false;
   let distKm: number | null = null;
+  let tenantNiche = "";
 
   if (isTenant) {
     let tcRow: any = null;
@@ -7206,6 +7207,7 @@ async function handleScoreJob(job: RadarJobMessage, env: Env): Promise<void> {
         tcRow = await env.RADAR_DB.prepare(
           "SELECT niche, cities_json, icp_expansion_json FROM tenant_config WHERE tenant_id = ?"
         ).bind(job.tenant_id).first();
+        tenantNiche = typeof tcRow?.niche === "string" ? tcRow.niche : "";
         if (tcRow?.cities_json) {
           const parsedCities = JSON.parse(tcRow.cities_json);
           if (Array.isArray(parsedCities) && parsedCities.length > 0) {
@@ -7303,7 +7305,7 @@ async function handleScoreJob(job: RadarJobMessage, env: Env): Promise<void> {
       ? Math.min(95, 35 + tenantEvidenceCount * 12 + (prospect.website ? 10 : 0))
       : 0;
     evidenceSummary = matchesSegment
-      ? `Candidato potencial de comprador B2B para ${tcRow?.niche || prospect.trade} en ${prospect.city}${distKm !== null ? ` (a ${distKm} km)` : ''}`
+      ? `Candidato potencial de comprador B2B para ${tenantNiche || prospect.trade} en ${prospect.city}${distKm !== null ? ` (a ${distKm} km)` : ''}`
       : `Entidad detectada en ${prospect.city}; el encaje con el segmento comprador configurado no está confirmado`;
     painHypothesis = {
       mode: "tenant_buyer",
@@ -7453,8 +7455,8 @@ async function handleScoreJob(job: RadarJobMessage, env: Env): Promise<void> {
     }),
     why_now: {
       what_is_happening: matchesSegment
-        ? `Candidato potencial de comprador B2B para ${tcRow?.niche || prospect.trade}; el rol no está verificado.`
-        : `Entidad detectada en el mercado; no se ha confirmado encaje con el segmento comprador ${tcRow?.niche || prospect.trade}.`,
+        ? `Candidato potencial de comprador B2B para ${tenantNiche || prospect.trade}; el rol no está verificado.`
+        : `Entidad detectada en el mercado; no se ha confirmado encaje con el segmento comprador ${tenantNiche || prospect.trade}.`,
       why_it_matters: matchesSegment
         ? "El nombre/oficio coincide parcialmente con el segmento configurado; relación, necesidad y capacidad deben confirmarse."
         : "No hay evidencia suficiente de encaje comprador; validar la entidad y su función antes de priorizar.",
