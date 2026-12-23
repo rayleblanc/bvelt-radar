@@ -1,62 +1,83 @@
-# Founder — alcance, propósito y límites frente a Bvelt
+# Founder y Tenant — contrato funcional y límites de integración
 
-**Estado:** aclaración de producto confirmada por el propietario el 23-12-2026. Este documento fija la semántica del producto; no autoriza cambios de runtime, borrado de datos ni desactivación de integraciones existentes.
+**Estado:** definición confirmada por el propietario el 23-12-2026 y precisada el 23-12-2026. Founder y Tenant son dos modos/funciones del mismo repositorio Bvelt Radar. Este documento fija su semántica de producto; no autoriza borrar datos, cambiar secretos ni alterar despliegues.
 
-## 1. Los dos mercados son distintos
+## 1. Estructura correcta
 
-### Bvelt (la aplicación)
-Bvelt es el producto que utiliza un profesional o pequeño negocio para conseguir y gestionar oportunidades de clientes.
+- **Bvelt Radar** es el repositorio/servicio que contiene ambas funciones: Founder y Tenant.
+- **Bvelt** es la aplicación y el servicio para profesionales y pequeños negocios.
+- **Tenant** es la función especializada de Radar que presta a Bvelt el servicio de prospección de clientes para cada negocio usuario.
+- **Founder** es la función de Radar que prospecta para el fundador de Bvelt: encuentra posibles profesionales usuarios de Bvelt y puede investigarlos, calificarlos y escribirles para presentarles Bvelt.
 
-Ejemplo: un jardinero utiliza Bvelt para encontrar personas, hogares, administradores o empresas que necesitan jardinería. Un plomero utiliza Bvelt para encontrar personas que necesitan fontanería.
+Por tanto, Founder y Tenant comparten repositorio, pero no comparten objetivo comercial, destinatario ni ámbito de datos.
 
-### Radar Tenant (prospección para el usuario de Bvelt)
-Tenant descubre compradores, clientes potenciales y señales de demanda para el negocio que ya utiliza Bvelt. El oficio, servicios y territorio proceden del perfil Tenant autenticado y confirmado.
+## 2. Tenant — conseguir clientes para los negocios que usan Bvelt
 
-Ejemplo: para un jardinero Tenant, buscar propietarios o administradores que necesiten mantenimiento de jardines. No buscar jardineros para venderles Bvelt.
+Tenant está conectado a Bvelt como servicio. Bvelt solicita/consume la capacidad Tenant para encontrar compradores, clientes potenciales y señales de demanda que correspondan al negocio autenticado.
 
-### Founder (adquisición de usuarios para Bvelt)
-Founder es una herramienta interna e independiente de prospección comercial. Busca profesionales y pequeños negocios —jardineros, plomeros/fontaneros, electricistas, HVAC, paisajistas, control de plagas y otros trades— que podrían beneficiarse de Bvelt, para que el fundador pueda identificarlos, investigarlos y, si procede, establecer contacto y presentarles Bvelt.
+Ejemplos:
+- Un jardinero usa Bvelt; Tenant busca propietarios, administradores o empresas que necesiten jardinería.
+- Un plomero usa Bvelt; Tenant busca personas o negocios que necesiten fontanería.
 
-Founder **no** busca clientes finales para esos profesionales. Tampoco es una función de la aplicación Bvelt, un servicio contratado por sus usuarios, un Tenant ni una parte del flujo de trabajo de un negocio que usa Bvelt.
+El oficio, los servicios, la ubicación y el contexto de búsqueda pertenecen al perfil Tenant autenticado y confirmado. Tenant no busca profesionales para venderles Bvelt: busca demanda para el profesional que ya utiliza Bvelt.
 
-## 2. Regla de dirección de búsqueda
+Bvelt, como aplicación, puede tener otras capacidades de búsqueda; Tenant es el servicio especializado de Radar para esta función de adquisición de clientes.
 
-- **Tenant:** proveedor que usa Bvelt → busca compradores/personas que necesitan su servicio.
-- **Founder:** Bvelt como producto → busca proveedores/profesionales que podrían convertirse en usuarios de Bvelt.
+## 3. Founder — conseguir usuarios para Bvelt
 
-La dirección de búsqueda no se puede inferir solo del nombre del oficio. Debe determinarse por el modo explícito (tenant o founder) y por el objetivo de negocio correspondiente.
+Founder busca profesionales y pequeños negocios —jardineros, plomeros/fontaneros, electricistas, HVAC, paisajistas, control de plagas y otros trades— que podrían convertirse en usuarios de Bvelt.
 
-## 3. Límites de producto y datos
+Founder trabaja para el fundador de Bvelt: descubre, investiga y califica esos negocios/profesionales y puede escribirles/contactarlos para presentarles Bvelt, conforme a las reglas de aprobación, consentimiento, entregabilidad y outreach del sistema.
 
-1. Founder es una herramienta interna de adquisición; no debe aparecer como capacidad, pantalla, feature o servicio de la app Bvelt para sus clientes.
-2. Founder no representa a un Tenant, no utiliza el perfil de un jardinero/plomero como objetivo de demanda y no debe crear oportunidades de clientes finales para ese profesional.
-3. Los prospectos Founder son profesionales que podrían comprar/adoptar Bvelt. No son clientes, usuarios activos, tenants ni leads de los tenants por el mero hecho de haber sido descubiertos o contactados.
-4. No mezclar prospectos Founder con compradores Tenant, ni sus métricas, scoring, aprendizaje, presupuestos, contactos, consentimientos o resultados.
-5. No presentar un prospecto Founder como usuario de Bvelt hasta que exista un onboarding real, autenticado y consentido. La investigación o el contacto no equivalen a signup, activación, uso ni conversión.
-6. Mantener Founder reemplazable y subordinado en prioridad técnica/comercial a la experiencia y capacidad pagada Tenant de Bvelt.
+Founder:
+- No busca clientes finales para esos profesionales.
+- No trabaja para un Tenant ni representa el perfil de negocio de un usuario de Bvelt.
+- No es una capacidad, pantalla, feature ni servicio de la aplicación Bvelt para sus clientes.
+- No está conectado funcionalmente a Bvelt como servicio de prospección Tenant ni debe alimentar la experiencia, los leads o los datos privados de un Tenant.
 
-## 4. Aclaración sobre infraestructura heredada
+## 4. Regla de dirección de búsqueda
 
-El repositorio y los registros históricos pueden contener referencias a FOUNDER, TENANT, BVELT_INGEST_URL, BEM, claves de servicio o pipelines compartidos. Esas referencias no cambian la definición de producto anterior ni convierten Founder en una función de Bvelt.
+- **Tenant:** profesional que ya usa Bvelt → Radar busca compradores/personas que necesitan su servicio → las oportunidades se entregan al ámbito de ese Tenant en Bvelt.
+- **Founder:** Bvelt/fundador → Radar busca profesionales que podrían adoptar Bvelt → Founder investiga y puede escribirles al fundador/por cuenta del fundador.
 
-Antes de afirmar que no existe ninguna conexión técnica, modificar endpoints, retirar secretos, cambiar ingestión o separar Workers/D1, hay que inspeccionar el código y los despliegues actuales. Cualquier integración heredada debe evaluarse explícitamente: no puede introducir prospectos Founder en datos privados de un Tenant ni convertir Founder en dependencia de la app. No eliminar ni alterar plumbing existente basándose únicamente en esta aclaración semántica.
+La dirección no se infiere solo del nombre del oficio. Debe determinarse por el modo explícito (tenant o founder) y por el objetivo comercial.
 
-## 5. Ejemplos de clasificación
+## 5. Separación de datos, resultados y métricas
+
+1. Los prospectos Founder son posibles usuarios de Bvelt; no son clientes finales de un Tenant.
+2. Los prospectos/oportunidades Tenant son compradores potenciales del servicio del negocio usuario; no son candidatos de adquisición de Bvelt por defecto.
+3. No mezclar prospectos Founder con compradores Tenant ni sus métricas, scoring, aprendizaje, presupuestos, contactos, consentimientos, outreach o resultados.
+4. No presentar un prospecto Founder como usuario de Bvelt hasta que exista onboarding real, autenticado y consentido. Descubrirlo, investigarlo o escribirle no equivale a signup, activación, uso ni conversión.
+5. No exponer a un Tenant datos, listas, historial, actividad o resultados de Founder ni de otro Tenant.
+6. Mantener la separación de autorización/realm en cada lectura, escritura, job, callback, sincronización y entrega.
+
+## 6. Nota importante: compartir repositorio no equivale a conectar productos
+
+El código de Radar contiene configuración heredada y explícita para integraciones distintas, incluyendo:
+- BVELT_TENANT_INGEST_URL / BVELT_TENANT_INGEST_KEY: puente Tenant hacia el endpoint de observaciones Tenant de Bvelt.
+- BVELT_INGEST_URL / BVELT_INGEST_KEY: integración Founder histórica hacia el endpoint global de observaciones/BEM.
+
+La existencia de esta segunda integración es una conexión técnica de ingestión a nivel de infraestructura, pero **no cambia el contrato funcional**: Founder no presta el servicio de Bvelt, no está conectado al flujo Tenant y no debe entregar sus prospectos a la app como leads de los negocios usuarios. No afirmar que no existe ninguna conexión técnica mientras ese flujo siga presente en código/configuración o producción.
+
+Antes de retirar, mantener o rediseñar el puente global Founder→BEM, hay que inspeccionar el endpoint receptor, los datos realmente escritos, el uso de BEM y los despliegues actuales. No desactivar ni borrar ese plumbing sin verificar dependencias y documentar el impacto. La integración Tenant debe permanecer separada y ligada a identidad Tenant verificada.
+
+## 7. Ejemplos de clasificación
 
 | Caso | Modo correcto | Motivo |
 |---|---|---|
-| Jardinero busca propietarios que necesitan cortar césped | Tenant | Busca clientes para el negocio usuario |
-| Plomero busca administradores con problemas de fontanería | Tenant | Busca demanda para el servicio del usuario |
-| Founder busca jardineros que podrían usar Bvelt | Founder | Adquisición de usuarios para Bvelt |
-| Founder busca plomeros/electricistas/HVAC para presentarles Bvelt | Founder | Adquisición de usuarios para Bvelt |
-| Jardinero encontrado por Founder es tratado como cliente final del Tenant de otro jardinero | Incorrecto | Confunde proveedor candidato a usuario con comprador del Tenant |
+| Jardinero usuario de Bvelt busca propietarios que necesitan cortar césped | Tenant | Busca clientes para el negocio usuario |
+| Plomero usuario de Bvelt busca administradores con problemas de fontanería | Tenant | Busca demanda para su servicio |
+| Founder busca jardineros que podrían adoptar Bvelt | Founder | Adquisición de usuarios para Bvelt |
+| Founder busca plomeros/electricistas/HVAC y les escribe para presentar Bvelt | Founder | Prospección y outreach del fundador |
+| Un prospecto Founder se convierte automáticamente en lead de un jardinero Tenant | Incorrecto | Confunde posible usuario de Bvelt con comprador del Tenant |
 
-## 6. Instrucción para agentes y cambios futuros
+## 8. Instrucción obligatoria para agentes y cambios futuros
 
-Antes de modificar targeting, prompts, scoring, UI, métricas, research, outreach o contratos de datos, responder explícitamente:
+Antes de modificar targeting, prompts, scoring, UI, métricas, research, outreach, ingestión o contratos de datos, declarar:
+- ¿La operación es Founder (adquisición de usuarios para Bvelt) o Tenant (adquisición de clientes para un negocio usuario)?
+- ¿El resultado es un proveedor profesional candidato a usar Bvelt o un comprador que necesita un servicio?
+- ¿Quién es el destinatario/propietario del resultado?
+- ¿Qué realm, identidad autenticada y contrato de datos autorizan su lectura o escritura?
+- ¿La ruta de datos termina en el sistema interno de Founder/BEM o en el ámbito Tenant de Bvelt?
 
-- ¿Estamos buscando usuarios potenciales de Bvelt (Founder) o clientes potenciales del negocio usuario (Tenant)?
-- ¿El resultado es un proveedor profesional o un comprador que necesita un servicio?
-- ¿A qué realm pertenece y qué datos puede tocar?
-
-Si el modo, la dirección de búsqueda o el realm no están claros, detener esa operación concreta y revisar el contrato; no adivinar. Esta aclaración complementa las reglas técnicas de AGENTS.md y no crea un roadmap paralelo.
+Si el modo, destinatario, dirección o realm no están claros, detener esa operación concreta y revisar el contrato; no adivinar. Esta definición complementa AGENTS.md y los contratos técnicos existentes; no crea un roadmap paralelo.
