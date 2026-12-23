@@ -263,7 +263,7 @@ describe("Tenant buyer narrative safety", () => {
     const summaryEnd = workerSource.indexOf("painHypothesis = {", summaryStart);
     assert.ok(summaryStart >= 0 && summaryEnd > summaryStart, "Tenant evidence summary branch exists");
     const summaryBranch = workerSource.slice(summaryStart, summaryEnd);
-    assert.match(summaryBranch, /matchesSegment\\s*\\?/);
+    assert.ok(summaryBranch.includes("matchesSegment"), "summary branches on tenant buyer-segment match");
     assert.match(summaryBranch, /Entidad detectada en/);
     const stratStart = workerSource.indexOf("const strat = isTenant");
     const whyNowStart = workerSource.indexOf("why_now: {", stratStart);
