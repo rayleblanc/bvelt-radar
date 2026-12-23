@@ -162,6 +162,9 @@ describe("sanitizeTenantOpportunityForResponse", () => {
       expected_value: 2200,
       commercial_value_band: "premium",
       decision_state: "actionable",
+      confidence_score: 85,
+      score_breakdown: JSON.stringify({ icp_fit: 90, commercial: 80 }),
+      pain_hypothesis_json: JSON.stringify({ mode: "tenant_buyer", icp_match: true }),
       why_now_json: JSON.stringify({ signals: ["active permits"] }),
     });
     assert.equal(row.strategic_score, 88);
@@ -175,6 +178,9 @@ describe("sanitizeTenantOpportunityForResponse", () => {
     assert.equal(row.signal_freshness_score, null);
     assert.equal(row.expected_value, null);
     assert.equal(row.commercial_value_band, "unknown");
+    assert.equal(row.confidence_score, null);
+    assert.match(String(row.score_breakdown), /"status":"UNKNOWN"/);
+    assert.match(String(row.pain_hypothesis_json), /"buyer_pain_status":"UNKNOWN"/);
     assert.equal(row.decision_state, "identified");
     assert.match(String(row.why_now_json), /tenant_metrics_version/);
   });
