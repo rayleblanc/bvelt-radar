@@ -1534,6 +1534,10 @@ export default {
       }
 
       if ((path.startsWith("/opportunities/") || path.startsWith("/api/opportunities/")) && method === "GET") {
+        const auth = resolveTenantAuthContext(request, env, serviceKey, validSessionHash);
+        const scope = resolveTenantScope(auth, url.searchParams.get("tenant_id"));
+        if (!scope.ok) return Response.json({ error: scope.error }, { status: scope.status, headers: corsHeaders });
+        const scopeTenant = scope.tenantId;
         const oppId = path.split("/").pop();
         try {
           const opp = await env.RADAR_DB.prepare(`
@@ -1541,9 +1545,10 @@ export default {
                    p.website as prospect_website, p.phone as prospect_phone, p.email as prospect_email,
                    p.status as prospect_status, p.draft_subject, p.draft_body
             FROM opportunities o
-            LEFT JOIN prospects p ON o.prospect_id = p.id
-            WHERE o.id = ? OR o.prospect_id = ?
-          `).bind(oppId, oppId).first();
+            LEFT JOIN prospects p ON o.prospect_id = p.id AND COALESCE(NULLIF(TRIM(p.tenant_id), ''), 'founder') = COALESCE(NULLIF(TRIM(o.tenant_id), ''), 'founder')
+            WHERE (o.id = ? OR o.prospect_id = ?)
+              AND COALESCE(NULLIF(TRIM(o.tenant_id), ''), 'founder') = ?
+          `).bind(oppId, oppId, scopeTenant).first();
 
           if (!opp) {
             return Response.json({ error: "Opportunity not found" }, { status: 404, headers: corsHeaders });
@@ -1553,8 +1558,11 @@ export default {
           const actions = await env.RADAR_DB.prepare("SELECT * FROM opportunity_actions WHERE opportunity_id = ? ORDER BY rowid DESC").bind(opp.id).all();
           const outcomes = await env.RADAR_DB.prepare("SELECT * FROM opportunity_outcomes WHERE opportunity_id = ? ORDER BY created_at DESC").bind(opp.id).all();
 
+          const responseOpportunity = scopeTenant === "founder"
+            ? opp
+            : sanitizeTenantOpportunityForResponse(opp as any);
           return Response.json({
-            ...opp,
+            ...responseOpportunity,
             signals: signals.results || [],
             actions: actions.results || [],
             outcomes: outcomes.results || []
