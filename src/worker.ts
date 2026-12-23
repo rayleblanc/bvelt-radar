@@ -7302,7 +7302,9 @@ async function handleScoreJob(job: RadarJobMessage, env: Env): Promise<void> {
     confidence = tenantEvidenceCount > 0 || prospect.website
       ? Math.min(95, 35 + tenantEvidenceCount * 12 + (prospect.website ? 10 : 0))
       : 0;
-    evidenceSummary = `Candidato potencial de comprador B2B para ${tcRow?.niche || prospect.trade} en ${prospect.city}${distKm !== null ? ` (a ${distKm} km)` : ''}`;
+    evidenceSummary = matchesSegment
+      ? `Candidato potencial de comprador B2B para ${tcRow?.niche || prospect.trade} en ${prospect.city}${distKm !== null ? ` (a ${distKm} km)` : ''}`
+      : `Entidad detectada en ${prospect.city}; el encaje con el segmento comprador configurado no está confirmado`;
     painHypothesis = {
       mode: "tenant_buyer",
       buyer_fit_hypothesis: matchesSegment,
@@ -7450,11 +7452,16 @@ async function handleScoreJob(job: RadarJobMessage, env: Env): Promise<void> {
       ability_to_pay_status: "UNKNOWN"
     }),
     why_now: {
-      what_is_happening: `Candidato comprador B2B potencial para ${prospect.trade} en ${prospect.city}`,
-      what_evidence_exists: tenantEvidence.observedFacts,
-      why_it_matters: "El segmento puede comprar los servicios configurados por el Tenant; capacidad y necesidad deben confirmarse." ,
-      why_now: "El territorio coincide con la configuración; la disponibilidad del canal se evalúa por separado.",
-      recommended_action: "Validar encaje y canal disponible; después preparar una presentación neutral de los servicios del Tenant.",
+      what_is_happening: matchesSegment
+        ? `Candidato potencial de comprador B2B para ${tcRow?.niche || prospect.trade}; el rol no está verificado.`
+        : `Entidad detectada en el mercado; no se ha confirmado encaje con el segmento comprador ${tcRow?.niche || prospect.trade}.`,
+      why_it_matters: matchesSegment
+        ? "El nombre/oficio coincide parcialmente con el segmento configurado; relación, necesidad y capacidad deben confirmarse."
+        : "No hay evidencia suficiente de encaje comprador; validar la entidad y su función antes de priorizar.",
+      why_now: "La actividad de mercado, las señales públicas observadas y la proximidad derivada justifican una revisión; no prueban intención de compra.",
+      recommended_action: matchesSegment
+        ? "Validar el rol de comprador y el canal de contacto; después, preparar una introducción neutral."
+        : "Confirmar primero la función de la entidad y su encaje con el segmento; no iniciar outreach todavía.",
       potential_economic_result: "N/D — requiere señales comerciales y datos económicos del Tenant",
       distinctions: { observed_facts: tenantEvidence.observedFacts, inferences: tenantEvidence.inferences, estimations: [] }
     }
