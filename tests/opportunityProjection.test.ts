@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { readFileSync } from "node:fs";
+
+const workerSource = readFileSync(new URL("../src/worker.ts", import.meta.url), "utf8");
 import { buildOpportunitySignalEvidence, buildTenantEvidenceBreakdown, buildTenantOpportunityMetrics, projectProspectOpportunity, sanitizeTenantOpportunityForResponse } from "../src/opportunityProjection";
 
 describe("projectProspectOpportunity", () => {
@@ -226,9 +229,11 @@ describe("buildTenantEvidenceBreakdown", () => {
       matchesBuyerSegment: true,
       distanceKm: 8.5,
     });
-    assert.equal(result.observedFacts.length, 5);
+    assert.equal(result.observedFacts.length, 6);
     assert.equal(result.inferences.length, 2);
     assert.ok(result.observedFacts.some((fact) => fact.includes("permit records")));
+    assert.ok(result.observedFacts.some((fact) => fact.includes("ownership is not independently verified")));
+    assert.ok(result.observedFacts.some((fact) => fact.includes("reachability is not confirmed")));
     assert.ok(result.inferences.some((fact) => fact.includes("buyer segment")));
     assert.ok(result.inferences.some((fact) => fact.includes("derived from available coordinates")));
     assert.ok(!result.observedFacts.some((fact) => fact.includes("buyer segment")));
@@ -249,6 +254,24 @@ describe("buildTenantEvidenceBreakdown", () => {
       distanceKm: null,
     });
     assert.deepEqual(result, { observedFacts: [], inferences: [] });
+  });
+});
+
+describe("Tenant buyer narrative safety", () => {
+  it("does not label an unmatched entity as a buyer prospect or recommend outreach", () => {
+    const summaryStart = workerSource.indexOf("evidenceSummary = matchesSegment");
+    const summaryEnd = workerSource.indexOf("painHypothesis = {", summaryStart);
+    assert.ok(summaryStart >= 0 && summaryEnd > summaryStart, "Tenant evidence summary branch exists");
+    const summaryBranch = workerSource.slice(summaryStart, summaryEnd);
+    assert.match(summaryBranch, /matchesSegment\\s*\\?/);
+    assert.match(summaryBranch, /Entidad detectada en/);
+    const stratStart = workerSource.indexOf("const strat = isTenant");
+    const whyNowStart = workerSource.indexOf("why_now: {", stratStart);
+    const whyNowEnd = workerSource.indexOf("potential_economic_result", whyNowStart);
+    assert.ok(stratStart >= 0 && whyNowEnd > whyNowStart, "Tenant why-now narrative exists");
+    const whyNowBranch = workerSource.slice(whyNowStart, whyNowEnd);
+    assert.match(whyNowBranch, /matchesSegment/);
+    assert.match(whyNowBranch, /no iniciar outreach todavía/);
   });
 });
 
