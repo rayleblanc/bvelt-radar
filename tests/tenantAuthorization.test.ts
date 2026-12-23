@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { resolveTenantScope } from "../src/tenantAuthorization";
+import { isTenantOpportunityRoute, resolveTenantScope } from "../src/tenantAuthorization";
 
 describe("resolveTenantScope", () => {
   it("rejects unauthenticated callers even when they request Founder", () => {
@@ -24,3 +24,17 @@ describe("resolveTenantScope", () => {
     assert.deepEqual(resolveTenantScope(auth), { ok: false, status: 400, error: "tenant_id_required" });
   });
 });
+
+describe("isTenantOpportunityRoute", () => {
+  it("allows only the opportunity, mission and settings routes that enforce tenant scope", () => {
+    assert.equal(isTenantOpportunityRoute("GET", "/api/opportunities"), true);
+    assert.equal(isTenantOpportunityRoute("GET", "/opportunities/opp_123"), true);
+    assert.equal(isTenantOpportunityRoute("POST", "/api/opportunities/backfill"), true);
+    assert.equal(isTenantOpportunityRoute("GET", "/api/missions"), true);
+    assert.equal(isTenantOpportunityRoute("POST", "/api/settings"), true);
+    assert.equal(isTenantOpportunityRoute("GET", "/api/suppression"), false);
+    assert.equal(isTenantOpportunityRoute("POST", "/api/seeds/import"), false);
+    assert.equal(isTenantOpportunityRoute("DELETE", "/api/opportunities/opp_123"), false);
+  });
+});
+
