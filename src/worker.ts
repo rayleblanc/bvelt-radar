@@ -4589,6 +4589,9 @@ export function isFounderManualDispatch(mode: unknown, tenantId: unknown): boole
 }
 
 export function buildProspectEvidenceContext(prospect: any): string {
+  const isTenantProspect = prospect?.mode === "tenant"
+    || (typeof prospect?.tenant_id === "string" && prospect.tenant_id.trim() !== "" && prospect.tenant_id.trim() !== "founder");
+  if (isTenantProspect) prospect = sanitizeTenantOpportunityForResponse(prospect);
   const parse = (value: any): any => {
     if (!value) return {};
     if (typeof value !== "string") return value;
@@ -4614,7 +4617,9 @@ export function buildProspectEvidenceContext(prospect: any): string {
       google_maps_url: prospect?.google_maps_url || null, contact_provenance: prospect?.contact_provenance || null
     },
     commercial_profile: {
-      opportunity_score: prospect?.opportunity_score || null, fit_score: prospect?.fit_score || null,
+      strategic_score_semantics: isTenantProspect ? "tenant_market_priority_heuristic_not_purchase_probability" : "founder_prospect_priority_heuristic",
+      confidence_score_semantics: "heuristic_not_calibrated_probability",
+      opportunity_score: prospect?.opportunity_score ?? null, fit_score: prospect?.fit_score ?? null,
       intent_score: prospect?.intent_score || null, pain_score: prospect?.pain_score || null,
       ability_to_pay_score: prospect?.ability_to_pay_score || null, evidence_score: prospect?.evidence_score || null,
       signal_freshness_score: prospect?.signal_freshness_score || null, expected_value: prospect?.expected_value || null,
