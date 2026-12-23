@@ -16,7 +16,7 @@ import { validateDiscoveryPayload } from './discoveryPayload.js';
 import { normalizeResendDeliveryEvent, resolveAmbiguousResendBounce, shouldApplyResendProspectEvent, shouldBlockBulkResendBounceRetry, verifySvixWebhookSignature } from './resendWebhookSecurity.js';
 import { TENANT_TARGET_MAP, resolveTenantBuyerSegmentsForProfile } from "./tenantBuyerSegments.js";
 import { validateTenantProfileContract } from './tenantProfileContract.js';
-import { buildTenantEvidenceBreakdown, buildTenantOpportunityMetrics, projectProspectOpportunity, sanitizeTenantOpportunityForResponse } from './opportunityProjection.js';
+import { buildOpportunitySignalEvidence, buildTenantEvidenceBreakdown, buildTenantOpportunityMetrics, projectProspectOpportunity, sanitizeTenantOpportunityForResponse } from './opportunityProjection.js';
 import { isTenantOpportunityRoute, resolveTenantScope } from './tenantAuthorization.js';
 import { getAlerts, tradeForEvent, eventAppliesToTrade, WeatherAlert } from './weatherSignals';
 import { dispatchEmail, normalizeOutreachBody, BVELT_SITE, EmailDispatchResult, inspectOutboundEmailAuth } from './emailDispatcher';
@@ -7564,14 +7564,20 @@ async function handleScoreJob(job: RadarJobMessage, env: Env): Promise<void> {
     try {
       for (const fact of (strat.why_now?.distinctions?.observed_facts || []).slice(0, 5)) {
         const sigId = `sig_${crypto.randomUUID().replace(/-/g, "")}`;
+        const signalEvidence = buildOpportunitySignalEvidence({
+          isTenant,
+          fact,
+          freshnessScore: strat.signal_freshness_score,
+        });
         await env.RADAR_DB.prepare(`
           INSERT INTO opportunity_signals (
             id, opportunity_id, signal_type, observed_evidence, inferred_reasoning,
             confidence, freshness_score, observed_at, created_at
-          ) VALUES (?, ?, ?, ?, NULL, NULL, ?, ?, ?)
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         `).bind(
-          sigId, oppId, isTenant ? "tenant_observed_fact" : "observed_signal", fact,
-          isTenant ? null : strat.signal_freshness_score ?? null, nowIso, nowIso
+          sigId, oppId, signalEvidence.signal_type, signalEvidence.observed_evidence,
+          signalEvidence.inferred_reasoning, signalEvidence.confidence,
+          signalEvidence.freshness_score, nowIso, nowIso
         ).run();
       }
       const actionId = `act_${crypto.randomUUID().replace(/-/g, "")}`;
