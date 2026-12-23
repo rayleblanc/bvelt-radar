@@ -30,7 +30,8 @@ export function projectProspectOpportunity(prospect: Record<string, any>): Oppor
   if (strategic === null) return null;
 
   const boundedScore = Math.max(0, Math.min(100, Math.round(strategic)));
-  const expectedValue = finiteNumber(prospect.expected_value);
+  const isTenant = String(prospect.mode || "").toLowerCase() === "tenant"
+    || (typeof prospect.tenant_id === "string" && prospect.tenant_id.trim() !== "" && prospect.tenant_id.trim() !== "founder");
   const decisionState = typeof prospect.decision_state === "string" && prospect.decision_state.trim()
     ? prospect.decision_state.trim()
     : "identified";
@@ -38,6 +39,27 @@ export function projectProspectOpportunity(prospect: Record<string, any>): Oppor
     ? prospect.why_now_json
     : null;
 
+  // Legacy Tenant expected values and dimension scores have no trustworthy metric-version marker.
+  // Do not copy them during an auto-heal; a current score job writes the versioned Tenant projection.
+  if (isTenant) {
+    return {
+      strategic_score: boundedScore,
+      fit_score: null,
+      intent_score: null,
+      pain_score: null,
+      ability_to_pay_score: null,
+      contactability_score: null,
+      timing_score: null,
+      evidence_score: null,
+      signal_freshness_score: null,
+      expected_value: null,
+      decision_state: "identified",
+      why_now_json: JSON.stringify({ tenant_metrics_version: 0, status: "UNKNOWN", source: "legacy_projection" }),
+      priority_tier: boundedScore >= 75 ? "high" : boundedScore >= 50 ? "medium" : "low",
+    };
+  }
+
+  const expectedValue = finiteNumber(prospect.expected_value);
   return {
     strategic_score: boundedScore,
     fit_score: finiteNumber(prospect.fit_score),
