@@ -16,7 +16,7 @@ import { validateDiscoveryPayload } from './discoveryPayload.js';
 import { normalizeResendDeliveryEvent, resolveAmbiguousResendBounce, shouldApplyResendProspectEvent, shouldBlockBulkResendBounceRetry, verifySvixWebhookSignature } from './resendWebhookSecurity.js';
 import { TENANT_TARGET_MAP, resolveTenantBuyerSegmentsForProfile } from "./tenantBuyerSegments.js";
 import { validateTenantProfileContract } from './tenantProfileContract.js';
-import { buildTenantOpportunityMetrics, projectProspectOpportunity, sanitizeTenantOpportunityForResponse } from './opportunityProjection.js';
+import { buildTenantEvidenceBreakdown, buildTenantOpportunityMetrics, projectProspectOpportunity, sanitizeTenantOpportunityForResponse } from './opportunityProjection.js';
 import { isTenantOpportunityRoute, resolveTenantScope } from './tenantAuthorization.js';
 import { getAlerts, tradeForEvent, eventAppliesToTrade, WeatherAlert } from './weatherSignals';
 import { dispatchEmail, normalizeOutreachBody, BVELT_SITE, EmailDispatchResult, inspectOutboundEmailAuth } from './emailDispatcher';
@@ -7404,6 +7404,18 @@ async function handleScoreJob(job: RadarJobMessage, env: Env): Promise<void> {
     } catch (e) {}
   }
 
+  const tenantEvidence = buildTenantEvidenceBreakdown({
+    recentPermitCount: isPermitsSource ? permits_90d : 0,
+    hasContactForm: Boolean(signals.contact_form),
+    hasLeadCapture: Boolean(signals.lead_capture),
+    hasQuoteRequest: Boolean(signals.quote_request),
+    hasMultipleAreas: Boolean(signals.multiple_areas),
+    hasValidatedEmail: Boolean(prospect.email && isEmailValidated),
+    hasPhone: Boolean(prospect.phone),
+    hasWebsiteUrl: Boolean(prospect.website && isRealWebsite(prospect.website)),
+    matchesBuyerSegment: Boolean(matchesSegment),
+    distanceKm: distKm,
+  });
   const tenantMetrics = buildTenantOpportunityMetrics({
     strategicScore: finalScore,
     buyerFitPoints: breakdown.encaje ?? 0,
@@ -7420,7 +7432,9 @@ async function handleScoreJob(job: RadarJobMessage, env: Env): Promise<void> {
     priority_tier: finalScore >= 75 ? "high" : finalScore >= 50 ? "medium" : "low",
     why_now_json: JSON.stringify({
       tenant_metrics_version: 1,
-      signals: signalTags,
+      legacy_signal_tags: signalTags,
+      observed_facts: tenantEvidence.observedFacts,
+      inferences: tenantEvidence.inferences,
       market_signal_points: breakdown.market_signal ?? breakdown.senal ?? 0,
       market_signal_score: (breakdown.market_signal ?? breakdown.senal) ? Math.round(((breakdown.market_signal ?? breakdown.senal) / 15) * 100) : null,
       market_signal_basis: isPermitsSource && permits_90d >= 3 ? "active_permits_90d" : ((breakdown.market_signal ?? breakdown.senal) ? "buyer_entity_name_hint" : null),
@@ -7430,12 +7444,12 @@ async function handleScoreJob(job: RadarJobMessage, env: Env): Promise<void> {
     }),
     why_now: {
       what_is_happening: `Candidato comprador B2B potencial para ${prospect.trade} en ${prospect.city}`,
-      what_evidence_exists: signalTags,
+      what_evidence_exists: tenantEvidence.observedFacts,
       why_it_matters: "El segmento puede comprar los servicios configurados por el Tenant; capacidad y necesidad deben confirmarse." ,
       why_now: "El territorio coincide con la configuración; la disponibilidad del canal se evalúa por separado.",
       recommended_action: "Validar encaje y canal disponible; después preparar una presentación neutral de los servicios del Tenant.",
       potential_economic_result: "N/D — requiere señales comerciales y datos económicos del Tenant",
-      distinctions: { observed_facts: signalTags, inferences: [], estimations: [] }
+      distinctions: { observed_facts: tenantEvidence.observedFacts, inferences: tenantEvidence.inferences, estimations: [] }
     }
   } : calculateStrategicScores(
     prospect,
@@ -7549,11 +7563,10 @@ async function handleScoreJob(job: RadarJobMessage, env: Env): Promise<void> {
           INSERT INTO opportunity_signals (
             id, opportunity_id, signal_type, observed_evidence, inferred_reasoning,
             confidence, freshness_score, observed_at, created_at
-          ) VALUES (?, ?, 'observed_signal', ?, ?, 0.85, ?, ?, ?)
+          ) VALUES (?, ?, ?, ?, NULL, NULL, ?, ?, ?)
         `).bind(
-          sigId, oppId, fact,
-          strat.why_now?.distinctions?.inferences?.[0] || null,
-          strat.signal_freshness_score, nowIso, nowIso
+          sigId, oppId, isTenant ? "tenant_observed_fact" : "observed_signal", fact,
+          isTenant ? null : strat.signal_freshness_score ?? null, nowIso, nowIso
         ).run();
       }
       const actionId = `act_${crypto.randomUUID().replace(/-/g, "")}`;
