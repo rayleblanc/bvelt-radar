@@ -1627,7 +1627,7 @@ export default {
           for (const p of prospects) {
             const oppId = `opp_${p.id}`;
             try {
-              const already = await env.RADAR_DB.prepare(`SELECT id FROM opportunities WHERE id = ? OR prospect_id = ? LIMIT 1`).bind(oppId, p.id).first();
+              const already = await env.RADAR_DB.prepare(`SELECT id FROM opportunities WHERE (id = ? OR prospect_id = ?) AND COALESCE(NULLIF(TRIM(tenant_id), ''), 'founder') = ? LIMIT 1`).bind(oppId, p.id, scopeTenant).first();
               if (already) { skippedExisting++; continue; }
             } catch {}
             const projection = projectProspectOpportunity(p);
@@ -6073,7 +6073,7 @@ async function upsertOpportunity(
   if (!Number.isFinite(strategicScore)) return false;
   const s = Math.max(0, Math.min(100, Math.round(strategicScore)));
   try {
-    await db.prepare(`
+    const persisted = await db.prepare(`
       INSERT INTO opportunities (
         id, prospect_id, tenant_id, mode, title,
         first_seen_at, last_seen_at, status,
@@ -6101,6 +6101,8 @@ async function upsertOpportunity(
         why_now_json = excluded.why_now_json,
         priority_tier = excluded.priority_tier,
         updated_at = excluded.updated_at
+      WHERE opportunities.prospect_id = excluded.prospect_id
+        AND COALESCE(NULLIF(TRIM(opportunities.tenant_id), ''), 'founder') = excluded.tenant_id
     `).bind(
       opts.id, opts.prospect_id, canonicalTenantId, mode, opts.title,
       nowIso, nowIso, "open", s,
@@ -6113,7 +6115,7 @@ async function upsertOpportunity(
       opts.priority_tier || (s >= 80 ? "high" : s >= 55 ? "medium" : "low"),
       nowIso, nowIso
     ).run();
-    return true;
+    return Number((persisted as any)?.meta?.changes ?? 0) > 0;
   } catch (e: any) {
     console.warn("[upsertOpportunity] failed:", e?.message || e);
     try {
@@ -6139,9 +6141,9 @@ async function upsertOpportunity(
       };
       const useCols = Object.keys(row).filter((k) => cols.has(k));
       if (useCols.length < 2) return false;
-      const sql = `INSERT OR REPLACE INTO opportunities (${useCols.join(",")}) VALUES (${useCols.map(() => "?").join(",")})`;
-      await db.prepare(sql).bind(...useCols.map((k) => row[k])).run();
-      return true;
+      const sql = `INSERT OR IGNORE INTO opportunities (${useCols.join(",")}) VALUES (${useCols.map(() => "?").join(",")})`;
+      const persisted = await db.prepare(sql).bind(...useCols.map((k) => row[k])).run();
+      return Number((persisted as any)?.meta?.changes ?? 0) > 0;
     } catch (e2: any) {
       console.warn("[upsertOpportunity] pragma failed:", e2?.message || e2);
       return false;
