@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { projectProspectOpportunity } from "../src/opportunityProjection";
+import { buildTenantOpportunityMetrics, projectProspectOpportunity } from "../src/opportunityProjection";
 
 describe("projectProspectOpportunity", () => {
   it("keeps absent buyer metrics unknown instead of deriving them from strategic score", () => {
@@ -53,3 +53,61 @@ describe("projectProspectOpportunity", () => {
     assert.equal(projected.expected_value, null);
   });
 });
+
+describe("buildTenantOpportunityMetrics", () => {
+  it("keeps purchase intent, pain, ability to pay and freshness unknown", () => {
+    const metrics = buildTenantOpportunityMetrics({
+      strategicScore: 82,
+      buyerFitPoints: 30,
+      contactPoints: 15,
+      observedEvidenceCount: 2,
+      hasWebsite: true,
+      hasRecentPermitEvidence: false,
+    });
+    assert.ok(metrics);
+    assert.equal(metrics.fit_score, 75);
+    assert.equal(metrics.contactability_score, 60);
+    assert.equal(metrics.intent_score, null);
+    assert.equal(metrics.pain_score, null);
+    assert.equal(metrics.ability_to_pay_score, null);
+    assert.equal(metrics.timing_score, null);
+    assert.equal(metrics.signal_freshness_score, null);
+    assert.equal(metrics.expected_value, null);
+    assert.equal(metrics.evidence_score, 60);
+    assert.equal(metrics.decision_state, "identified");
+  });
+
+  it("records recent permit evidence as timing without converting it into purchase intent", () => {
+    const metrics = buildTenantOpportunityMetrics({
+      strategicScore: 65,
+      buyerFitPoints: 20,
+      contactPoints: 0,
+      observedEvidenceCount: 1,
+      hasWebsite: false,
+      hasRecentPermitEvidence: true,
+    });
+    assert.ok(metrics);
+    assert.equal(metrics.timing_score, 100);
+    assert.equal(metrics.intent_score, null);
+    assert.equal(metrics.pain_score, null);
+    assert.equal(metrics.ability_to_pay_score, null);
+    assert.equal(metrics.expected_value, null);
+    assert.equal(metrics.priority_tier, "medium");
+  });
+
+  it("keeps evidence coverage unknown when no evidence or website was observed", () => {
+    const metrics = buildTenantOpportunityMetrics({
+      strategicScore: 45,
+      buyerFitPoints: 0,
+      contactPoints: 0,
+      observedEvidenceCount: 0,
+      hasWebsite: false,
+      hasRecentPermitEvidence: false,
+    });
+    assert.ok(metrics);
+    assert.equal(metrics.evidence_score, null);
+    assert.equal(metrics.fit_score, 0);
+    assert.equal(metrics.contactability_score, 0);
+  });
+});
+
