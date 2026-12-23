@@ -1181,7 +1181,10 @@ export default {
         ((method === "GET" || method === "POST") && ["/api/tenants/config", "/tenants/config"].includes(path)) ||
         (method === "POST" && ["/api/tenants/search", "/tenants/search", "/api/bvelt/bootstrap", "/bvelt/bootstrap", "/api/prospects/outcome", "/prospects/outcome", "/api/prospects/attack-kit", "/prospects/attack-kit", "/api/prospects/message-event", "/prospects/message-event"].includes(path)) ||
         (method === "GET" && ["/api/prospects/attack-kit", "/prospects/attack-kit"].includes(path)) ||
-        (method === "GET" && ["/api/tenants/leads.csv", "/tenants/leads.csv", "/api/tenants/roi", "/tenants/roi", "/api/bvelt/leads", "/bvelt/leads"].includes(path));
+        (method === "GET" && ["/api/tenants/leads.csv", "/tenants/leads.csv", "/api/tenants/roi", "/tenants/roi", "/api/bvelt/leads", "/bvelt/leads"].includes(path)) ||
+        (method === "GET" && ["/opportunities", "/api/opportunities", "/missions", "/api/missions", "/api/settings", "/radar_settings", "/api/radar-settings"].includes(path)) ||
+        (method === "GET" && (path.startsWith("/opportunities/") || path.startsWith("/api/opportunities/"))) ||
+        (method === "POST" && ["/opportunities/backfill", "/api/opportunities/backfill", "/missions", "/api/missions", "/api/settings", "/radar_settings", "/api/radar-settings"].includes(path));
 
       if (isResearchCallbackPath) {
         if (!isSidecarCallbackAuthorized(request, env)) {
