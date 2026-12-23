@@ -1755,12 +1755,18 @@ export default {
 
       // 9. Suppression Fetching Endpoint
       if ((path === "/api/suppression" || path === "/suppression") && method === "GET") {
+        const adminAuth = resolveTenantAuthContext(request, env, serviceKey, validSessionHash);
+        if (!adminAuth.authorized) return Response.json({ error: "unauthorized" }, { status: 401, headers: corsHeaders });
+        if (!adminAuth.isFounderSession) return Response.json({ error: "founder_only" }, { status: 403, headers: corsHeaders });
         const results = await env.RADAR_DB.prepare("SELECT * FROM suppression ORDER BY created_at DESC").all();
         return Response.json(results.results || [], { headers: corsHeaders });
       }
 
       // 10. Suppression Removal
       if (path.startsWith("/api/suppression/") && method === "DELETE") {
+        const adminAuth = resolveTenantAuthContext(request, env, serviceKey, validSessionHash);
+        if (!adminAuth.authorized) return Response.json({ error: "unauthorized" }, { status: 401, headers: corsHeaders });
+        if (!adminAuth.isFounderSession) return Response.json({ error: "founder_only" }, { status: 403, headers: corsHeaders });
         const key = decodeURIComponent(path.split("/").pop() || "");
         await env.RADAR_DB.prepare("DELETE FROM suppression WHERE key = ?").bind(key.toLowerCase()).run();
         return Response.json({ success: true }, { headers: corsHeaders });
@@ -1768,11 +1774,17 @@ export default {
 
       // 11. Seeds API Endpoints (GET, POST, DELETE)
       if ((path === "/api/seeds" || path === "/seeds") && method === "GET") {
+        const adminAuth = resolveTenantAuthContext(request, env, serviceKey, validSessionHash);
+        if (!adminAuth.authorized) return Response.json({ error: "unauthorized" }, { status: 401, headers: corsHeaders });
+        if (!adminAuth.isFounderSession) return Response.json({ error: "founder_only" }, { status: 403, headers: corsHeaders });
         const results = await env.RADAR_DB.prepare("SELECT * FROM seeds_optional ORDER BY city ASC").all();
         return Response.json(results.results || [], { headers: corsHeaders });
       }
 
       if ((path === "/api/seeds" || path === "/seeds") && method === "POST") {
+        const adminAuth = resolveTenantAuthContext(request, env, serviceKey, validSessionHash);
+        if (!adminAuth.authorized) return Response.json({ error: "unauthorized" }, { status: 401, headers: corsHeaders });
+        if (!adminAuth.isFounderSession) return Response.json({ error: "founder_only" }, { status: 403, headers: corsHeaders });
         const body: any = await request.json();
         const id = crypto.randomUUID();
         await env.RADAR_DB.prepare("INSERT INTO seeds_optional (id, city, trade, notes) VALUES (?, ?, ?, ?)")
@@ -1781,6 +1793,9 @@ export default {
       }
 
       if (path.startsWith("/api/seeds/") && path !== "/api/seeds/import" && method === "DELETE") {
+        const adminAuth = resolveTenantAuthContext(request, env, serviceKey, validSessionHash);
+        if (!adminAuth.authorized) return Response.json({ error: "unauthorized" }, { status: 401, headers: corsHeaders });
+        if (!adminAuth.isFounderSession) return Response.json({ error: "founder_only" }, { status: 403, headers: corsHeaders });
         const id = path.split("/").pop();
         await env.RADAR_DB.prepare("DELETE FROM seeds_optional WHERE id = ?").bind(id).run();
         return Response.json({ success: true }, { headers: corsHeaders });
@@ -1788,6 +1803,9 @@ export default {
 
       // 11b. Bulk CSV Import Endpoint for Seed Businesses
       if ((path === "/api/seeds/import" || path === "/seeds/import") && method === "POST") {
+        const adminAuth = resolveTenantAuthContext(request, env, serviceKey, validSessionHash);
+        if (!adminAuth.authorized) return Response.json({ error: "unauthorized" }, { status: 401, headers: corsHeaders });
+        if (!adminAuth.isFounderSession) return Response.json({ error: "founder_only" }, { status: 403, headers: corsHeaders });
         let csvText = "";
         const contentType = request.headers.get("content-type") || "";
         if (contentType.includes("json")) {
