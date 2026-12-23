@@ -17,7 +17,7 @@ import { normalizeResendDeliveryEvent, resolveAmbiguousResendBounce, shouldApply
 import { TENANT_TARGET_MAP, resolveTenantBuyerSegmentsForProfile } from "./tenantBuyerSegments.js";
 import { validateTenantProfileContract } from './tenantProfileContract.js';
 import { buildTenantOpportunityMetrics, projectProspectOpportunity, sanitizeTenantOpportunityForResponse } from './opportunityProjection.js';
-import { resolveTenantScope } from './tenantAuthorization.js';
+import { isTenantOpportunityRoute, resolveTenantScope } from './tenantAuthorization.js';
 import { getAlerts, tradeForEvent, eventAppliesToTrade, WeatherAlert } from './weatherSignals';
 import { dispatchEmail, normalizeOutreachBody, BVELT_SITE, EmailDispatchResult, inspectOutboundEmailAuth } from './emailDispatcher';
 import { auditDomainSecurityAndMx, auditWebsitePerformance, auditCityWeatherEmergency } from './openAudits';
@@ -1182,9 +1182,7 @@ export default {
         (method === "POST" && ["/api/tenants/search", "/tenants/search", "/api/bvelt/bootstrap", "/bvelt/bootstrap", "/api/prospects/outcome", "/prospects/outcome", "/api/prospects/attack-kit", "/prospects/attack-kit", "/api/prospects/message-event", "/prospects/message-event"].includes(path)) ||
         (method === "GET" && ["/api/prospects/attack-kit", "/prospects/attack-kit"].includes(path)) ||
         (method === "GET" && ["/api/tenants/leads.csv", "/tenants/leads.csv", "/api/tenants/roi", "/tenants/roi", "/api/bvelt/leads", "/bvelt/leads"].includes(path)) ||
-        (method === "GET" && ["/opportunities", "/api/opportunities", "/missions", "/api/missions", "/api/settings", "/radar_settings", "/api/radar-settings"].includes(path)) ||
-        (method === "GET" && (path.startsWith("/opportunities/") || path.startsWith("/api/opportunities/"))) ||
-        (method === "POST" && ["/opportunities/backfill", "/api/opportunities/backfill", "/missions", "/api/missions", "/api/settings", "/radar_settings", "/api/radar-settings"].includes(path));
+        isTenantOpportunityRoute(method, path);
 
       if (isResearchCallbackPath) {
         if (!isSidecarCallbackAuthorized(request, env)) {
