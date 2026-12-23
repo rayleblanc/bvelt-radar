@@ -399,3 +399,9 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - Tenant market signals are not purchase intent. Intent, pain, ability-to-pay, freshness and unobserved timing remain NULL; only a qualifying recent permit signal can populate timing. Commercial value remains unknown; decision state remains identified pending review.
 - Tenant evidence facts and inferences are now separated. `opportunity_signals` no longer receives hardcoded confidence 0.85; Tenant confidence/freshness fields are NULL until sourced per fact. The BEM sender labels score as `tenant_market_priority_heuristic`.
 - Code HEAD `90f29b9f1fc3fc83db0f6f4ec5b9cc58ff6d377a`; Cloudflare exact-SHA release build `08ae2b37-e69c-441c-8d08-58dba5adf178` was queued at this checkpoint. Do not claim release/deploy until verify:release and active-version read-back pass.
+
+
+## 39. Runtime integration binding inventory (names only) — 2026-12-23
+- Cloudflare Worker settings confirm bindings exist for `RESEND_WEBHOOK_SIGNING_SECRET`, `BVELT_TENANT_INGEST_URL`, `BVELT_TENANT_INGEST_KEY`, `RADAR_SERVICE_KEY`, `FOUNDER_SERVICE_KEY`, `RADAR_DB`, `RADAR_QUEUE`, `GEOAPIFY_API_KEY`, `GROQ_API_KEY`, and `GEMINI_FOUNDER_API_KEY`. Secret values were not read or exposed.
+- Resend webhook signature path therefore has its required secret binding present (valid signature acceptance still not exercised end-to-end). BEM ingest credentials and URL are configured; current D1 snapshot contains a non-canonical test realm `tenant_custom_01`, while sender intentionally forwards only canonical `bvelt_*` tenant IDs. No real Tenant→BEM sync is certified yet.
+- No new account, key, card, paid service or Worker binding was created.
