@@ -1574,9 +1574,12 @@ export default {
 
       // 8c-bis. Backfill opportunities — FIXED: upsertOpportunity (no false "ya existían")
       if ((path === "/api/opportunities/backfill" || path === "/opportunities/backfill") && method === "POST") {
+        const auth = resolveTenantAuthContext(request, env, serviceKey, validSessionHash);
+        const scope = resolveTenantScope(auth, url.searchParams.get("tenant_id"));
+        if (!scope.ok) return Response.json({ error: scope.error }, { status: scope.status, headers: corsHeaders });
+        const scopeTenant = scope.tenantId;
         try {
           await ensureOpportunitiesSchema(env.RADAR_DB);
-          const scopeTenant = (url.searchParams.get("tenant_id") || "founder").trim() || "founder";
           const batchSize = Math.min(parseInt(url.searchParams.get("limit") || "15", 10), 20);
           const offset = Math.max(parseInt(url.searchParams.get("offset") || "0", 10), 0);
           const q = `SELECT p.id, p.name, p.city, p.trade, p.score, p.opportunity_score,
