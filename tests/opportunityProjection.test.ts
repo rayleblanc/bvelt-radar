@@ -75,6 +75,7 @@ describe("buildTenantOpportunityMetrics", () => {
     assert.equal(metrics.expected_value, null);
     assert.equal(metrics.evidence_score, 60);
     assert.equal(metrics.decision_state, "identified");
+    assert.equal(metrics.commercial_value_band, "unknown");
   });
 
   it("records recent permit evidence as timing without converting it into purchase intent", () => {
