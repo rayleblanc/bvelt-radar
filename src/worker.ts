@@ -7440,7 +7440,7 @@ async function handleScoreJob(job: RadarJobMessage, env: Env): Promise<void> {
 
   // Determine commercial value band based on total score
   const valueBand = isTenant
-    ? "unknown"
+    ? (tenantMetrics?.commercial_value_band ?? "unknown")
     : finalScore >= 80 ? "premium" : finalScore >= 60 ? "high" : finalScore >= 45 ? "medium" : "low";
 
   // Contactable = email OR phone (WhatsApp-first businesses are real leads)
