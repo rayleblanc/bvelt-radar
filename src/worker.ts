@@ -16,7 +16,8 @@ import { validateDiscoveryPayload } from './discoveryPayload.js';
 import { normalizeResendDeliveryEvent, resolveAmbiguousResendBounce, shouldApplyResendProspectEvent, shouldBlockBulkResendBounceRetry, verifySvixWebhookSignature } from './resendWebhookSecurity.js';
 import { TENANT_TARGET_MAP, resolveTenantBuyerSegmentsForProfile } from "./tenantBuyerSegments.js";
 import { validateTenantProfileContract } from './tenantProfileContract.js';
-import { buildTenantOpportunityMetrics, projectProspectOpportunity } from './opportunityProjection.js';
+import { buildTenantOpportunityMetrics, projectProspectOpportunity, sanitizeTenantOpportunityForResponse } from './opportunityProjection.js';
+import { resolveTenantScope } from './tenantAuthorization.js';
 import { getAlerts, tradeForEvent, eventAppliesToTrade, WeatherAlert } from './weatherSignals';
 import { dispatchEmail, normalizeOutreachBody, BVELT_SITE, EmailDispatchResult, inspectOutboundEmailAuth } from './emailDispatcher';
 import { auditDomainSecurityAndMx, auditWebsitePerformance, auditCityWeatherEmergency } from './openAudits';
@@ -7409,6 +7410,7 @@ async function handleScoreJob(job: RadarJobMessage, env: Env): Promise<void> {
     decision_state: "identified",
     priority_tier: finalScore >= 75 ? "high" : finalScore >= 50 ? "medium" : "low",
     why_now_json: JSON.stringify({
+      tenant_metrics_version: 1,
       signals: signalTags,
       market_signal_points: breakdown.market_signal ?? breakdown.senal ?? 0,
       market_signal_score: (breakdown.market_signal ?? breakdown.senal) ? Math.round(((breakdown.market_signal ?? breakdown.senal) / 15) * 100) : null,
