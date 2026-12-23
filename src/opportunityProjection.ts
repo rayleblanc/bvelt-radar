@@ -223,4 +223,23 @@ export function buildTenantEvidenceBreakdown(input: TenantEvidenceBreakdownInput
   }
   return { observedFacts, inferences };
 }
+export function buildOpportunitySignalEvidence(input: {
+  isTenant: boolean;
+  fact: string;
+  freshnessScore?: unknown;
+}): {
+  signal_type: "tenant_observed_fact" | "observed_signal";
+  observed_evidence: string;
+  inferred_reasoning: null;
+  confidence: null;
+  freshness_score: number | null;
+} {
+  return {
+    signal_type: input.isTenant ? "tenant_observed_fact" : "observed_signal",
+    observed_evidence: String(input.fact || "").slice(0, 500),
+    inferred_reasoning: null,
+    confidence: null,
+    freshness_score: input.isTenant ? null : finiteNumber(input.freshnessScore),
+  };
+}
 
