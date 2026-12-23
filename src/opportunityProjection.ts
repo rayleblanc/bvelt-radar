@@ -68,7 +68,9 @@ export type TenantOpportunityMetricInput = {
  * financial capacity or general signal freshness. Keep those dimensions
  * UNKNOWN; the separate market-signal points stay in the explanation JSON.
  */
-export function buildTenantOpportunityMetrics(input: TenantOpportunityMetricInput): OpportunityProjection | null {
+export type TenantOpportunityMetrics = OpportunityProjection & { commercial_value_band: "unknown" };
+
+export function buildTenantOpportunityMetrics(input: TenantOpportunityMetricInput): TenantOpportunityMetrics | null {
   const strategic = finiteNumber(input.strategicScore);
   if (strategic === null) return null;
   const boundedScore = Math.max(0, Math.min(100, Math.round(strategic)));
@@ -95,6 +97,7 @@ export function buildTenantOpportunityMetrics(input: TenantOpportunityMetricInpu
     decision_state: "identified",
     why_now_json: null,
     priority_tier: boundedScore >= 75 ? "high" : boundedScore >= 50 ? "medium" : "low",
+    commercial_value_band: "unknown",
   };
 }
 
