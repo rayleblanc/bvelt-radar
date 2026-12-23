@@ -2635,14 +2635,10 @@ export default {
 
       // (b) GET /api/tenants/roi — full funnel + $ EV for product sales story
       if ((path === "/api/tenants/roi" || path === "/tenants/roi") && method === "GET") {
-        const tenantId = url.searchParams.get("tenant_id") || "founder";
         const auth = resolveTenantAuthContext(request, env, serviceKey, validSessionHash);
-        if (!auth.authorized) {
-          return Response.json({ error: "Unauthorized" }, { status: 401, headers: corsHeaders });
-        }
-        if (!auth.canAccessTenant(tenantId)) {
-          return Response.json({ error: "Forbidden: cross-tenant ROI access denied" }, { status: 403, headers: corsHeaders });
-        }
+        const scope = resolveTenantScope(auth, url.searchParams.get("tenant_id"));
+        if (!scope.ok) return Response.json({ error: scope.error }, { status: scope.status, headers: corsHeaders });
+        const tenantId = scope.tenantId;
         try {
           const res = await env.RADAR_DB.prepare(`
             SELECT 
@@ -2662,14 +2658,14 @@ export default {
                          OR outcome IN ('sent','delivered','opened','clicked','whatsapp_manual_sent','positive','replied','booked','won','lost','converted')
                          OR tenant_outcome IN ('contacted','replied','booked','won','lost') THEN 1 ELSE 0 END) as contacted,
               SUM(COALESCE(won_value_usd, 0)) as won_value_usd_total,
-              SUM(CASE WHEN expected_value IS NOT NULL AND expected_value > 0 THEN expected_value ELSE 0 END) as pipeline_ev_raw,
+              SUM(CASE WHEN ? = 'founder' AND expected_value IS NOT NULL AND expected_value > 0 THEN expected_value ELSE 0 END) as pipeline_ev_raw,
               SUM(CASE WHEN status = 'approved' AND email IS NOT NULL AND TRIM(email) <> '' AND CASE WHEN json_valid(signals_json) THEN json_extract(signals_json, '$.is_email_validated') = 1 ELSE 0 END AND suppression_reason IS NULL AND (cooldown_until IS NULL OR cooldown_until <= ?) AND (outcome IS NULL OR outcome = '') AND NOT EXISTS (SELECT 1 FROM suppression s WHERE lower(s.key) = lower(prospects.email)) THEN 1 ELSE 0 END) as pending_email,
               SUM(CASE WHEN status = 'notified' AND outcome = 'whatsapp_manual_ready' AND phone IS NOT NULL AND TRIM(phone) <> '' THEN 1 ELSE 0 END) as whatsapp_drafts,
               AVG(COALESCE(score, opportunity_score, 0)) as avg_score
             FROM prospects
-            WHERE COALESCE(tenant_id, 'founder') = ?
+            WHERE COALESCE(NULLIF(TRIM(tenant_id), ''), 'founder') = ?
               AND status NOT IN ('discarded','suppressed','blocked')
-          `).bind(new Date().toISOString(), tenantId, tenantId).first() as any;
+          `).bind(tenantId, tenantId, new Date().toISOString(), tenantId).first() as any;
 
           const total = Number(res?.total || 0);
           const outreach = Number(res?.outreach || 0);
@@ -2678,7 +2674,9 @@ export default {
           const booked = Number(res?.booked || 0);
           const won = Number(res?.won || 0);
           const lost = Number(res?.lost || 0);
-          const pipelineEv = Math.round(Number(res?.pipeline_ev_raw || 0));
+          const isTenantRealm = tenantId !== "founder";
+          const pipelineEv = isTenantRealm ? null : Math.round(Number(res?.pipeline_ev_raw || 0));
+          const pipelineEvStatus = isTenantRealm ? "NOT_ASSESSED" : "MODELED_ESTIMATE";
           const replyRate = conversionDenominator > 0 ? Math.round((replied / conversionDenominator) * 1000) / 10 : 0;
           const winRate = conversionDenominator > 0 ? Math.round((won / conversionDenominator) * 1000) / 10 : 0;
 
@@ -2698,7 +2696,9 @@ export default {
             lost,
             won_value_usd_total: Number(res?.won_value_usd_total || 0),
             pipeline_ev_usd: pipelineEv,
+            pipeline_ev_status: pipelineEvStatus,
             avg_score: Math.round(Number(res?.avg_score || 0)),
+            avg_score_semantics: "strategic_priority_heuristic",
             reply_rate_pct: replyRate,
             win_rate_pct: winRate
           }, { headers: corsHeaders });
@@ -2706,8 +2706,9 @@ export default {
           return Response.json({
             tenant_id: tenantId, total: 0, total_found: 0, pending_email: 0, whatsapp_drafts: 0, pipeline: 0, outreach: 0,
             conversion_denominator: 0, contacted: 0, replied: 0, booked: 0,
-            won: 0, lost: 0, won_value_usd_total: 0, pipeline_ev_usd: 0,
-            avg_score: 0, reply_rate_pct: 0, win_rate_pct: 0
+            won: 0, lost: 0, won_value_usd_total: 0, pipeline_ev_usd: tenantId === "founder" ? 0 : null,
+            pipeline_ev_status: tenantId === "founder" ? "MODELED_ESTIMATE" : "NOT_ASSESSED",
+            avg_score: 0, avg_score_semantics: "strategic_priority_heuristic", reply_rate_pct: 0, win_rate_pct: 0
           }, { headers: corsHeaders });
         }
       }
