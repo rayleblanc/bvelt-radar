@@ -7194,6 +7194,8 @@ async function handleScoreJob(job: RadarJobMessage, env: Env): Promise<void> {
   const signalTags: string[] = [];
   let bveltAngle = "";
   let variantId = "general_intro";
+  let matchesSegment = false;
+  let distKm: number | null = null;
 
   if (isTenant) {
     let tcRow: any = null;
@@ -7228,7 +7230,7 @@ async function handleScoreJob(job: RadarJobMessage, env: Env): Promise<void> {
     // 1. Encaje (0-40): coincidencia del nombre/oficio del prospecto con el segmento (prospect.trade) o con las keywords del segmento en icp_expansion_json (+25 si coincide el segmento, +15 si tiene website real).
     let encaje = 0;
     const targetNiches = (missionConfig?.niches || []).map(n => n.toLowerCase());
-    let matchesSegment = targetNiches.some(n => tradeLower.includes(n) || nameLower.includes(n));
+    matchesSegment = targetNiches.some(n => tradeLower.includes(n) || nameLower.includes(n));
     if (!matchesSegment && expansionSegments.length > 0) {
       for (const seg of expansionSegments) {
         const segLabel = (seg.label || "").toLowerCase();
@@ -7265,7 +7267,7 @@ async function handleScoreJob(job: RadarJobMessage, env: Env): Promise<void> {
 
     // 3. Cercanía (0-20): distancia en km entre findPlace(prospect.city) y findPlace(primera ciudad de cities_json del tenant) usando haversineKm: <=15 km 20, <=30 km 14, <=60 km 8, si no 3 (si no se puede calcular, 8).
     let cercania = 8;
-    let distKm: number | null = null;
+
     const p1 = findPlace(prospect.city);
     const p2 = baseCity ? findPlace(baseCity) : null;
     if (p1 && p2) {
