@@ -16,7 +16,7 @@ import { validateDiscoveryPayload } from './discoveryPayload.js';
 import { normalizeResendDeliveryEvent, resolveAmbiguousResendBounce, shouldApplyResendProspectEvent, shouldBlockBulkResendBounceRetry, verifySvixWebhookSignature } from './resendWebhookSecurity.js';
 import { TENANT_TARGET_MAP, resolveTenantBuyerSegmentsForProfile } from "./tenantBuyerSegments.js";
 import { validateTenantProfileContract } from './tenantProfileContract.js';
-import { projectProspectOpportunity } from './opportunityProjection.js';
+import { buildTenantOpportunityMetrics, projectProspectOpportunity } from './opportunityProjection.js';
 import { getAlerts, tradeForEvent, eventAppliesToTrade, WeatherAlert } from './weatherSignals';
 import { dispatchEmail, normalizeOutreachBody, BVELT_SITE, EmailDispatchResult, inspectOutboundEmailAuth } from './emailDispatcher';
 import { auditDomainSecurityAndMx, auditWebsitePerformance, auditCityWeatherEmergency } from './openAudits';
@@ -7274,16 +7274,25 @@ async function handleScoreJob(job: RadarJobMessage, env: Env): Promise<void> {
       signals.permits_label = `Obra activa (${permits_90d} permisos/90d)`;
     } else if (/property management|property manager|facility|hoa|general contractor/i.test(nameLower)) {
       senal += 8;
-      signalTags.push("Cliente B2B recurrente");
+      signalTags.push("Entidad B2B potencial (heurística de nombre; relación no verificada)");
     }
     senal = Math.min(15, senal);
     breakdown.senal = senal;
+    breakdown.market_signal = senal;
 
     finalScore = Math.min(100, Math.max(0, encaje + contacto + cercania + senal));
     const tenantEvidenceCount = [signals.active_permits, signals.contact_form, signals.lead_capture, signals.quote_request, signals.multiple_areas].filter(Boolean).length;
-    confidence = Math.min(95, 35 + tenantEvidenceCount * 12 + (prospect.website ? 10 : 0));
-    evidenceSummary = `Comprador B2B para ${tcRow?.niche || prospect.trade} en ${prospect.city}${distKm !== null ? ` (a ${distKm} km)` : ''}`;
-    painHypothesis = { mode: "tenant_buyer", icp_match: matchesSegment };
+    confidence = tenantEvidenceCount > 0 || prospect.website
+      ? Math.min(95, 35 + tenantEvidenceCount * 12 + (prospect.website ? 10 : 0))
+      : 0;
+    evidenceSummary = `Candidato potencial de comprador B2B para ${tcRow?.niche || prospect.trade} en ${prospect.city}${distKm !== null ? ` (a ${distKm} km)` : ''}`;
+    painHypothesis = {
+      mode: "tenant_buyer",
+      buyer_fit_hypothesis: matchesSegment,
+      buyer_intent_status: "UNKNOWN",
+      buyer_pain_status: "UNKNOWN",
+      ability_to_pay_status: "UNKNOWN"
+    };
     bveltAngle = "tenant_buyer_opportunity";
     variantId = "tenant_direct";
   } else {
@@ -7385,20 +7394,29 @@ async function handleScoreJob(job: RadarJobMessage, env: Env): Promise<void> {
     } catch (e) {}
   }
 
+  const tenantMetrics = buildTenantOpportunityMetrics({
+    strategicScore: finalScore,
+    buyerFitPoints: breakdown.encaje ?? 0,
+    contactPoints: breakdown.contacto ?? 0,
+    observedEvidenceCount: [signals.active_permits, signals.contact_form, signals.lead_capture, signals.quote_request, signals.multiple_areas].filter(Boolean).length,
+    hasWebsite: Boolean(prospect.website && isRealWebsite(prospect.website)),
+    hasRecentPermitEvidence: isPermitsSource && permits_90d >= 3,
+  });
   const strat = isTenant ? {
-    fit_score: breakdown.encaje ? Math.round((breakdown.encaje / 40) * 100) : 0,
-    intent_score: breakdown.senal ? Math.round((breakdown.senal / 15) * 100) : 0,
-    pain_score: 0,
-    ability_to_pay_score: 0,
-    contactability_score: breakdown.contacto ? Math.round((breakdown.contacto / 25) * 100) : 0,
-    timing_score: 0,
-    evidence_score: Math.min(100, confidence),
-    signal_freshness_score: 0,
-    strategic_score: finalScore,
-    expected_value: null,
-    decision_state: finalScore >= 60 ? "actionable" : "identified",
+    ...tenantMetrics!,
+    // "senal" is market activity/entity evidence, not proof of purchase intent.
+    // Keep it in why_now/score_breakdown; do not mislabel it as intent_score.
+    decision_state: "identified",
     priority_tier: finalScore >= 75 ? "high" : finalScore >= 50 ? "medium" : "low",
-    why_now_json: JSON.stringify({ signals: signalTags }),
+    why_now_json: JSON.stringify({
+      signals: signalTags,
+      market_signal_points: breakdown.market_signal ?? breakdown.senal ?? 0,
+      market_signal_score: (breakdown.market_signal ?? breakdown.senal) ? Math.round(((breakdown.market_signal ?? breakdown.senal) / 15) * 100) : null,
+      market_signal_basis: isPermitsSource && permits_90d >= 3 ? "active_permits_90d" : ((breakdown.market_signal ?? breakdown.senal) ? "buyer_entity_name_hint" : null),
+      buyer_intent_status: "UNKNOWN",
+      buyer_pain_status: "UNKNOWN",
+      ability_to_pay_status: "UNKNOWN"
+    }),
     why_now: {
       what_is_happening: `Candidato comprador B2B potencial para ${prospect.trade} en ${prospect.city}`,
       what_evidence_exists: signalTags,
@@ -7421,7 +7439,9 @@ async function handleScoreJob(job: RadarJobMessage, env: Env): Promise<void> {
   );
 
   // Determine commercial value band based on total score
-  const valueBand = finalScore >= 80 ? "premium" : finalScore >= 60 ? "high" : finalScore >= 45 ? "medium" : "low";
+  const valueBand = isTenant
+    ? "unknown"
+    : finalScore >= 80 ? "premium" : finalScore >= 60 ? "high" : finalScore >= 45 ? "medium" : "low";
 
   // Contactable = email OR phone (WhatsApp-first businesses are real leads)
   const contactable = hasUsableContactChannel(prospect.email, prospect.phone);
