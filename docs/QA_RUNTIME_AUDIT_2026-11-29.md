@@ -428,3 +428,10 @@ Three separate opportunity materialization paths (GET /api/opportunities auto-he
 - No D1 data migration, bulk correction, queue enqueue, tenant signup, outreach, email, Telegram or other customer-side effect was performed. Code path changed only.
 - Follow-up read-only audit required for historical zero-valued metric columns: legacy schema defaults of 0 may not distinguish computed zero from not-assessed default. Do not bulk-null historical records without provenance.
 - E2E Tenant onboarding, authenticated isolation, BEM receipt/read-back, live discovery coverage/precision/recall and outcome calibration remain NOT_TESTED.
+
+
+## 2026-12-23 follow-up — Tenant buyer signal semantics (RTA-001)
+- Further code review found the Tenant scoring object itself explicitly wrote `intent_score = senal/15`, `pain_score=0`, `ability_to_pay_score=0`, `timing_score=0`, `signal_freshness_score=0`, and mapped strategic score to `commercial_value_band`. However `senal` is permits activity or a business-name hint, not purchase intent; pain/financial capacity/freshness are not measured; and strategic score is not commercial value.
+- New `buildTenantOpportunityMetrics` helper makes buyer fit/contactability explicit, keeps intent/pain/ability/freshness/expected value UNKNOWN, calculates evidence coverage only when signals or a real website exist, and marks timing only for qualifying recent permit evidence. Tenant commercial value band stays `unknown`; decision state stays `identified` pending review.
+- Name keyword now yields “potential B2B entity” rather than “recurring B2B client”; evidence summary says potential buyer candidate. The market signal remains in score_breakdown/why_now, not intent_score.
+- Regression cases added for unknown intent/economics, permit timing, evidence unknown and commercial value unknown. Release build exact SHA `aa9d30b7ed03439e68391d65f04c0c0114aa4ec2` queued as build `9e39f4e3-5eac-4eae-a175-4a84b8a71487`; pending result.
