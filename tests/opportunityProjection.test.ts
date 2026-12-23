@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { buildTenantEvidenceBreakdown, buildTenantOpportunityMetrics, projectProspectOpportunity, sanitizeTenantOpportunityForResponse } from "../src/opportunityProjection";
+import { buildOpportunitySignalEvidence, buildTenantEvidenceBreakdown, buildTenantOpportunityMetrics, projectProspectOpportunity, sanitizeTenantOpportunityForResponse } from "../src/opportunityProjection";
 
 describe("projectProspectOpportunity", () => {
   it("keeps absent buyer metrics unknown instead of deriving them from strategic score", () => {
@@ -249,6 +249,31 @@ describe("buildTenantEvidenceBreakdown", () => {
       distanceKm: null,
     });
     assert.deepEqual(result, { observedFacts: [], inferences: [] });
+  });
+});
+
+describe("buildOpportunitySignalEvidence", () => {
+  it("does not invent Tenant signal confidence or freshness", () => {
+    const signal = buildOpportunitySignalEvidence({
+      isTenant: true,
+      fact: "A public permit record was found",
+      freshnessScore: 100,
+    });
+    assert.equal(signal.signal_type, "tenant_observed_fact");
+    assert.equal(signal.confidence, null);
+    assert.equal(signal.freshness_score, null);
+    assert.equal(signal.inferred_reasoning, null);
+  });
+
+  it("keeps Founder freshness only when a numeric value was supplied", () => {
+    const signal = buildOpportunitySignalEvidence({
+      isTenant: false,
+      fact: "A public review signal was observed",
+      freshnessScore: 72,
+    });
+    assert.equal(signal.signal_type, "observed_signal");
+    assert.equal(signal.confidence, null);
+    assert.equal(signal.freshness_score, 72);
   });
 });
 
