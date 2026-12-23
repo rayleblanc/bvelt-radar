@@ -371,3 +371,11 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - Global scheduled discovery/maintenance is Founder-only. Tenant prospecting is demand-driven from an authenticated, versioned tenant profile; Founder cron must not create, re-score or refresh Tenant opportunities.
 - The strategic score is a deterministic prioritization heuristic, not a calibrated purchase probability. `ability_to_pay_score` is a proxy derived from observed business/scale signals, not verified financial capacity. Preserve the distinction in UI and reporting until outcome calibration exists.
 - Latest implementation checkpoint: code SHA `e395d0347a86b30a427dd73e990c271242ffd866`; package-lock security patch SHA `9c1306e800bfd4ad7836ca72fcb76575fb7f2f28`. Cloudflare exact-SHA release build `8632a761-57d3-4620-94e4-e8532f65c31e` was running when this checkpoint was written; do not call it green or deployed until full logs and production read-back confirm.
+
+
+## 36. RTA-001 exact-SHA release closure — 2026-12-23
+- Supersedes the running-build checkpoint in section 35. Cloudflare build `8632a761-57d3-4620-94e4-e8532f65c31e` for code/lock SHA `9c1306e800bfd4ad7836ca72fcb76575fb7f2f28` completed SUCCESS.
+- Release gate command `npm run verify:release`: npm audit PASS (0 vulnerabilities after postcss-selector-parser 6.1.6), lint/TypeScript PASS, custom Radar suite **106/106 PASS**, Node test suite **63/63 PASS** including all 4 `projectProspectOpportunity` regressions, production build PASS.
+- Cloudflare deployment read-back: deployment `4686098f-b520-4502-9b63-4817e3c534fc`; Worker version `819a4920-ac94-4b36-aa4c-14278cf51640` at **100% traffic**. No D1 migration or D1 data mutation was part of this release.
+- Stale pre-fix builds were cancelled; the earlier build `ff15babd...` failed at npm audit on 6.1.5 before code tests. It is not the result for the released SHA.
+- Still NOT_TESTED: authenticated Tenant journey, BEM receipt/read-back, live provider discovery precision/recall, and tenant A→logout→tenant B browser isolation. Release gate passing does not certify E2E or outcome calibration.
