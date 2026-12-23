@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { buildTenantOpportunityMetrics, projectProspectOpportunity } from "../src/opportunityProjection";
+import { buildTenantOpportunityMetrics, projectProspectOpportunity, sanitizeTenantOpportunityForResponse } from "../src/opportunityProjection";
 
 describe("projectProspectOpportunity", () => {
   it("keeps absent buyer metrics unknown instead of deriving them from strategic score", () => {
@@ -141,6 +141,68 @@ describe("buildTenantOpportunityMetrics", () => {
     assert.equal(metrics.evidence_score, null);
     assert.equal(metrics.fit_score, 0);
     assert.equal(metrics.contactability_score, 0);
+  });
+});
+
+describe("sanitizeTenantOpportunityForResponse", () => {
+  it("hides unversioned legacy Tenant metrics and synthetic economic values", () => {
+    const row = sanitizeTenantOpportunityForResponse({
+      id: "opp_legacy",
+      mode: "tenant",
+      tenant_id: "tenant_a",
+      strategic_score: 88,
+      fit_score: 90,
+      intent_score: 80,
+      pain_score: 70,
+      ability_to_pay_score: 60,
+      contactability_score: 75,
+      timing_score: 100,
+      evidence_score: 85,
+      signal_freshness_score: 95,
+      expected_value: 2200,
+      commercial_value_band: "premium",
+      decision_state: "actionable",
+      why_now_json: JSON.stringify({ signals: ["active permits"] }),
+    });
+    assert.equal(row.strategic_score, 88);
+    assert.equal(row.fit_score, null);
+    assert.equal(row.intent_score, null);
+    assert.equal(row.pain_score, null);
+    assert.equal(row.ability_to_pay_score, null);
+    assert.equal(row.contactability_score, null);
+    assert.equal(row.timing_score, null);
+    assert.equal(row.evidence_score, null);
+    assert.equal(row.signal_freshness_score, null);
+    assert.equal(row.expected_value, null);
+    assert.equal(row.commercial_value_band, "unknown");
+    assert.equal(row.decision_state, "identified");
+    assert.match(String(row.why_now_json), /tenant_metrics_version/);
+  });
+
+  it("preserves current versioned Tenant metrics and terminal outcome state", () => {
+    const row = sanitizeTenantOpportunityForResponse({
+      mode: "tenant",
+      tenant_id: "tenant_a",
+      fit_score: 75,
+      intent_score: null,
+      expected_value: null,
+      decision_state: "closed_won",
+      why_now_json: JSON.stringify({ tenant_metrics_version: 1 }),
+    });
+    assert.equal(row.fit_score, 75);
+    assert.equal(row.decision_state, "closed_won");
+  });
+
+  it("does not alter Founder opportunity metrics", () => {
+    const row = sanitizeTenantOpportunityForResponse({
+      mode: "founder",
+      tenant_id: "founder",
+      fit_score: 70,
+      expected_value: 1500,
+      decision_state: "actionable",
+    });
+    assert.equal(row.fit_score, 70);
+    assert.equal(row.expected_value, 1500);
   });
 });
 
