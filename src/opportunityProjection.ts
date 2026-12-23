@@ -122,4 +122,50 @@ export function buildTenantOpportunityMetrics(input: TenantOpportunityMetricInpu
     commercial_value_band: "unknown",
   };
 }
+/**
+ * Legacy Tenant opportunities were written before per-field metric versioning.
+ * Keep strategic priority visible, but suppress unversioned buyer/economic metrics
+ * in API responses until a current score job writes tenant_metrics_version=1.
+ */
+export function sanitizeTenantOpportunityForResponse<T extends Record<string, any>>(row: T): T {
+  const isTenant = String(row.mode || "").toLowerCase() === "tenant"
+    || (typeof row.tenant_id === "string" && row.tenant_id.trim() !== "" && row.tenant_id.trim() !== "founder");
+  if (!isTenant) return row;
+
+  let metadata: Record<string, any> = {};
+  try {
+    const parsed = typeof row.why_now_json === "string" ? JSON.parse(row.why_now_json) : row.why_now_json;
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) metadata = parsed;
+  } catch {
+    metadata = {};
+  }
+  if (Number(metadata.tenant_metrics_version) === 1) return row;
+
+  const terminalStates = new Set(["closed_won", "closed_discarded", "actionable_replied", "in_demo", "dispatched"]);
+  const nextDecisionState = terminalStates.has(String(row.decision_state || "")) ? row.decision_state : "identified";
+  return {
+    ...row,
+    fit_score: null,
+    intent_score: null,
+    pain_score: null,
+    ability_to_pay_score: null,
+    contactability_score: null,
+    timing_score: null,
+    evidence_score: null,
+    signal_freshness_score: null,
+    expected_value: null,
+    commercial_value_band: "unknown",
+    decision_state: nextDecisionState,
+    why_now_json: JSON.stringify({
+      ...metadata,
+      tenant_metrics_version: 0,
+      metrics_status: "UNKNOWN",
+      score_semantics: "tenant_market_priority_heuristic",
+      buyer_intent_status: "UNKNOWN",
+      buyer_pain_status: "UNKNOWN",
+      ability_to_pay_status: "UNKNOWN",
+      expected_value_status: "UNKNOWN"
+    })
+  } as T;
+}
 
