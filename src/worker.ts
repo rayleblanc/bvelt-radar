@@ -1753,30 +1753,6 @@ export default {
         }
       }
 
-        const body: any = await request.json().catch(() => ({}));
-        const tenantId = body.tenant_id || "founder";
-        const key = body.key || body.setting_key;
-        const value = body.value !== undefined ? body.value : body.setting_value;
-        if (!key) {
-          return Response.json({ error: "Missing setting key" }, { status: 400, headers: corsHeaders });
-        }
-        const id = `set_${tenantId}_${key}`;
-        const nowIso = new Date().toISOString();
-        try {
-          await env.RADAR_DB.prepare(`
-            INSERT INTO radar_settings (id, tenant_id, setting_key, setting_value_json, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?)
-            ON CONFLICT(id) DO UPDATE SET
-              setting_value_json = excluded.setting_value_json,
-              updated_at = excluded.updated_at
-          `).bind(id, tenantId, key, JSON.stringify(value), nowIso, nowIso).run();
-
-          return Response.json({ success: true, key }, { headers: corsHeaders });
-        } catch (e: any) {
-          return Response.json({ error: e.message }, { status: 500, headers: corsHeaders });
-        }
-      }
-
       // 9. Suppression Fetching Endpoint
       if ((path === "/api/suppression" || path === "/suppression") && method === "GET") {
         const results = await env.RADAR_DB.prepare("SELECT * FROM suppression ORDER BY created_at DESC").all();
