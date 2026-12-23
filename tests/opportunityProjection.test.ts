@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { buildTenantOpportunityMetrics, projectProspectOpportunity, sanitizeTenantOpportunityForResponse } from "../src/opportunityProjection";
+import { buildTenantEvidenceBreakdown, buildTenantOpportunityMetrics, projectProspectOpportunity, sanitizeTenantOpportunityForResponse } from "../src/opportunityProjection";
 
 describe("projectProspectOpportunity", () => {
   it("keeps absent buyer metrics unknown instead of deriving them from strategic score", () => {
@@ -203,6 +203,46 @@ describe("sanitizeTenantOpportunityForResponse", () => {
     });
     assert.equal(row.fit_score, 70);
     assert.equal(row.expected_value, 1500);
+  });
+});
+
+describe("buildTenantEvidenceBreakdown", () => {
+  it("keeps public observations separate from buyer-segment and distance inferences", () => {
+    const result = buildTenantEvidenceBreakdown({
+      recentPermitCount: 4,
+      hasContactForm: true,
+      hasLeadCapture: false,
+      hasQuoteRequest: true,
+      hasMultipleAreas: false,
+      hasValidatedEmail: true,
+      hasPhone: true,
+      hasWebsiteUrl: true,
+      matchesBuyerSegment: true,
+      distanceKm: 8.5,
+    });
+    assert.equal(result.observedFacts.length, 5);
+    assert.equal(result.inferences.length, 2);
+    assert.ok(result.observedFacts.some((fact) => fact.includes("permit records")));
+    assert.ok(result.inferences.some((fact) => fact.includes("buyer segment")));
+    assert.ok(result.inferences.some((fact) => fact.includes("derived from available coordinates")));
+    assert.ok(!result.observedFacts.some((fact) => fact.includes("buyer segment")));
+    assert.ok(!result.observedFacts.some((fact) => fact.includes("distance")));
+  });
+
+  it("does not claim any observations when none were supplied", () => {
+    const result = buildTenantEvidenceBreakdown({
+      recentPermitCount: 0,
+      hasContactForm: false,
+      hasLeadCapture: false,
+      hasQuoteRequest: false,
+      hasMultipleAreas: false,
+      hasValidatedEmail: false,
+      hasPhone: false,
+      hasWebsiteUrl: false,
+      matchesBuyerSegment: false,
+      distanceKm: null,
+    });
+    assert.deepEqual(result, { observedFacts: [], inferences: [] });
   });
 });
 
