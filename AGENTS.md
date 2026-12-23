@@ -12,6 +12,13 @@ Radar Tenant es una capacidad principal y pagada de Bvelt: inteligencia comercia
 Radar Founder es una herramienta interna reemplazable para captar clientes de Bvelt; mantenerla simple y fiable, sin desplazar Tenant/BEM/Brain.
 Radar descubre y conserva evidencia original; BEM en LocalFlowPro es memoria canónica; Brain decide; Bvelt muestra y ejecuta bajo policy.
 
+**Dirección de prospección — contrato no negociable:**
+- **Tenant:** trabaja para el profesional autenticado que ya usa Bvelt y busca compradores/clientes que necesiten los servicios de ese profesional, usando exclusivamente su perfil, territorio y contexto confirmados.
+- **Founder:** trabaja para el fundador de Bvelt y busca profesionales/pequeños negocios que podrían adoptar Bvelt; puede investigarlos y preparar/contactarles conforme a las políticas de outreach.
+- Founder no busca clientes finales para los profesionales, no es un servicio de Bvelt para tenants y sus prospectos no se convierten en leads/oportunidades Tenant. Tenant no prospecta profesionales para vender Bvelt.
+- Compartir repositorio, tablas o infraestructura no autoriza compartir identidad, resultados, presupuestos, métricas, contactos, consentimiento, aprendizaje ni acciones. Un prospecto Founder solo es usuario Bvelt después de onboarding autenticado y consentimiento.
+- Contrato ampliado: [docs/FOUNDER_SCOPE_AND_BOUNDARIES.md](docs/FOUNDER_SCOPE_AND_BOUNDARIES.md).
+
 ## 3. Separación de realms
 - FOUNDER, TENANT y PROSPECT/PUBLIC separados en identidad, D1 rows, keys, budgets, caches, metrics, claims, contacts, suppression, actions y learning.
 - Tenant/owner/realm se resuelven desde auth/profile/business verificados por servidor. Nunca confiar en tenant_id, ownerUid, businessId o role enviado por cliente.
