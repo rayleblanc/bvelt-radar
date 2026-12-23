@@ -456,3 +456,12 @@ Three separate opportunity materialization paths (GET /api/opportunities auto-he
 ## 2026-12-23 — Runtime integration binding metadata
 - Cloudflare Worker settings expose configured binding names for Resend webhook signing secret, BEM Tenant ingest URL/key, Radar service key, Founder service key, D1, Queue, Geoapify, Groq and Gemini. Only binding names/types were inspected; secret values were not read.
 - This confirms configuration presence, not successful webhook signature validation or Tenant→BEM ingestion. Current D1 Tenant realm observed in aggregate audit is `tenant_custom_01`, not a canonical `bvelt_*` ID; sender intentionally refuses to forward non-canonical realm IDs. No live BEM ingest was triggered.
+
+
+## 2026-12-23 — Tenant scoring compile regression and repair (release gate OPEN)
+- Cloudflare build `91e51aaa-3d0a-42f4-9fd7-6f5b6fa5cdc8` for SHA `4776dced5657e38df6c00174a32a432575ee6b05` reached `npm run verify:release` and failed at TypeScript: `src/worker.ts(7456,56)` and `(7457,100)`, TS2304 `tcRow` not found. `tcRow` was declared inside the Tenant branch but referenced later in the persisted narrative outside that block.
+- Code repair: commit `f39b7806482d85e05a89ab9c3c6fc408ae083219` lifts the Tenant niche into a function-scope `tenantNiche` value, populates it from the tenant_config row, and uses that safe value for all later narrative references. It does not change Tenant/Founder data boundaries or prospect ownership.
+- Regression: commit `462d31e94b180f899d4aac84da0b04b99f74518c` adds a test ensuring the persisted narrative uses `tenantNiche` and does not reference block-scoped `tcRow`.
+- Cloudflare build `4829421c-2675-4c51-9ad8-42257f924746` targets exact main SHA `462d31e94b180f899d4aac84da0b04b99f74518c`. At this checkpoint it is RUNNING, but logs only show environment initialization, clone and dependency-cache restoration; `verify:release` has not yet emitted audit/lint/test/build results. Do not mark this SHA green.
+- Deployed Worker read-back still shows deployment `40865fe0-ece3-44a4-9a3e-604bc00894e2`, version `cf563f10-adc7-4469-846d-2c0a5b22831a` at 100%. This is the pre-fix version. No deployment of `f39b780` or `462d31e` is confirmed.
+- Release gate remains OPEN until build `4829421c` completes audit, TypeScript, full Radar test suite and build successfully, then Cloudflare deployment/read-back confirms the exact new version.
