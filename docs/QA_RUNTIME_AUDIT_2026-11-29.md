@@ -389,3 +389,32 @@ A stale inline comment near `getFounderManualEmailEligibility()` still claims ma
 - Resend metrics 15–29 Nov: 58 sent, 39 delivered, 19 bounced (16 permanent, 3 transient), 20 delayed, no complaints or failed sends; bounce rate 32.76%. Recent exact seven-day window 14/14 delivered with zero bounce/delay/complaint/failure. D1 dispatch ledger independently reconciles 14 unique message IDs, all delivered.
 - Webhook history: 85 events, all event delivery statuses success. No replay, send, retry or dispatch was triggered by QA.
 - Active Radar #361 bindings verified: FOUNDER_AUTO_OUTREACH=false, GEMINI_PAID_TIER_CONFIRMED=false, GITHUB_ACTIONS_TOKEN empty.
+
+
+## 2026-12-23 revalidation — Tenant opportunity scoring integrity
+
+### Confirmed code defect
+Three separate opportunity materialization paths (GET /api/opportunities auto-heal, batch opportunity generation, and scheduled post-discovery self-heal) and the shared upsert helper could synthesize buyer metrics from the strategic score. Examples included intent = 80% of strategic score, pain = 50/70% of score, ability-to-pay = 60, contactability = 70, timing/evidence = 50, freshness = 80, and expected value = strategic score × 25 or finalScore. This was not observed market evidence. A further `||` fallback in scoring-job projection overwrote a legitimate zero pain score and NULL expected_value. The scheduled self-heal queried all prospect realms despite global cron being Founder-only.
+
+### Code correction committed to Radar main
+- Added `src/opportunityProjection.ts`: project only an existing finite strategic score; absent dimension scores remain NULL; explicit numeric zeros remain zeros; expected_value of zero/missing becomes NULL; no strategic score means no projection.
+- Added `tests/opportunityProjection.test.ts` (4 regression cases) and included it in `npm run test:radar`.
+- `upsertOpportunity` now preserves NULL metrics, rejects mismatched tenant scope, uses a tenant+prospect guarded conflict update, and no longer destructively replaces rows in its schema-drift fallback.
+- Batch generation and GET auto-heal use the shared projection. Scheduled self-heal is explicitly Founder-only and uses the same projection. Scoring-job writeback no longer substitutes dimension scores or expected value from strategic/final score.
+- Security gate initially stopped SHA `11ce14a18ba02fcd3db25ba63fdae330558c7633` before TypeScript/tests because `postcss-selector-parser@6.1.5` was affected by GHSA-67xj-gfww-g738. Updated lockfile to `6.1.6` (integrity verified from npm package lock metadata); removed obsolete `cssesc` lock entry no longer required by 6.1.6. Advisory fixed version is 6.1.6. See https://github.com/advisories/GHSA-67xj-gfww-g738.
+
+### Exact commits / validation status
+- `11ce14a18ba02fcd3db25ba63fdae330558c7633` helper.
+- `add6a532d016ffc02abefc4b515cc44b0b34dacc` regression tests.
+- `ebb9fc8994922589cab0541b918c154e16b94778` Worker projection corrections.
+- `e395d0347a86b30a427dd73e990c271242ffd866` tenant-scope guard and non-destructive conflict behavior.
+- `9f6260c0941e8b71e338bee473d446eab4d04a09` package test script.
+- `9c1306e800bfd4ad7836ca72fcb76575fb7f2f28` lockfile patch to postcss-selector-parser 6.1.6.
+- Cloudflare exact-SHA release build `8632a761-57d3-4620-94e4-e8532f65c31e` for `9c1306e...` was queued/running at checkpoint. Prior stale build `ff15babd...` failed at npm audit before tests due 6.1.5; stale builds for intermediate SHAs were cancelled. No tests/build/deploy success is claimed yet.
+- Cloudflare read-back before this change: Worker `bvelt-radar`, deployed version `338f84e4-24c9-4f51-bc14-d2b94e244bfc` at 100% traffic, deployment `57d9cf50-c70b-47da-9484-2ccd8666b4ed` (2026-12-06). New code is not confirmed deployed.
+- No D1 writes, tenant profile creation, outreach, messages, billing or secret changes were performed.
+
+### Residuals
+- Existing historical zero-valued dimension columns may be ambiguous because migrations declared defaults of 0. The new projection preserves explicit stored zeros and does not fabricate new ones, but legacy default-zero records need a read-only audit against score_breakdown/signals/evidence before deciding whether each zero is a real computed value or an unassessed default. Do not bulk-null production data without per-record provenance.
+- `calculateStrategicScores` remains a deterministic heuristic. It is not a calibrated probability model; ability-to-pay is a proxy, not verified financial capacity. UI/reporting must preserve these caveats until outcome-based calibration exists.
+- E2E Tenant lifecycle, BEM acknowledgement/receipt/read-back and authenticated tenant isolation remain unproven. No deployment or end-to-end readiness claim until exact-SHA build and read-back complete.
