@@ -412,3 +412,17 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - Cloudflare Worker settings confirm bindings exist for `RESEND_WEBHOOK_SIGNING_SECRET`, `BVELT_TENANT_INGEST_URL`, `BVELT_TENANT_INGEST_KEY`, `RADAR_SERVICE_KEY`, `FOUNDER_SERVICE_KEY`, `RADAR_DB`, `RADAR_QUEUE`, `GEOAPIFY_API_KEY`, `GROQ_API_KEY`, and `GEMINI_FOUNDER_API_KEY`. Secret values were not read or exposed.
 - Resend webhook signature path therefore has its required secret binding present (valid signature acceptance still not exercised end-to-end). BEM ingest credentials and URL are configured; current D1 snapshot contains a non-canonical test realm `tenant_custom_01`, while sender intentionally forwards only canonical `bvelt_*` tenant IDs. No real Tenant→BEM sync is certified yet.
 - No new account, key, card, paid service or Worker binding was created.
+
+
+## 40. Runtime reconciliation — Founder BEM ingest vs Tenant ingest — 2026-12-25
+
+**Read-only Cloudflare settings snapshot (names/types only):**
+- Radar Worker has `BVELT_INGEST_URL`, `BVELT_TENANT_INGEST_URL`, `BVELT_TENANT_INGEST_KEY`, `RADAR_SERVICE_KEY`, `FOUNDER_SERVICE_KEY`, `RADAR_DB`, `RADAR_QUEUE`; it does **not** currently expose a `BVELT_INGEST_KEY` binding.
+- Bvelt Worker has `RADAR_SERVICE_KEY`, `RADAR_TENANT_INGEST_KEY`, `RADAR_TENANT_WORKER_URL`, `ENABLE_RADAR_TENANT=1`.
+- Radar `pushMarketObservationsToBem()` uses `BVELT_INGEST_KEY || RADAR_SERVICE_KEY`; Bvelt `handleRadarObservations()` accepts only `RADAR_SERVICE_KEY`. Therefore Founder global observation ingest is configured by the shared `RADAR_SERVICE_KEY` fallback, not by a separate `BVELT_INGEST_KEY` in the current Worker settings.
+- Tenant observation delivery remains separate: Radar `BVELT_TENANT_INGEST_KEY` → Bvelt `RADAR_TENANT_INGEST_KEY`, with `X-Bvelt-Tenant-Id` and canonical `bvelt_...` scope. Do not substitute `FOUNDER_SERVICE_KEY`.
+- Binding names/presence were checked only. Secret values were not read, so equality of the two sides' shared keys is **not** verified. No production ingest was sent to test credentials.
+- **Security follow-up:** the shared `RADAR_SERVICE_KEY` currently serves Bvelt→Radar Tenant service calls and Radar→Bvelt Founder ingest. Evaluate a dedicated Founder-ingest credential and receiver contract in a separately reviewed, dual-key migration; do not rotate, split, or remove secrets ad hoc.
+- Radar current deployment read-back: deployment `11488df4-f75b-4483-8041-018e8537b990`, version `439e7539-5eb1-4e9b-912a-7ea4421253e1`, 100% traffic (2026-12-23). This proves active deployment metadata, not a live end-to-end ingest receipt.
+- Founder auto-outreach remains `false`. Gemini paid-tier confirmation remains `false`. No outreach or paid provider use was initiated.
+

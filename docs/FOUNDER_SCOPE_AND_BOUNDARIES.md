@@ -81,3 +81,11 @@ Antes de modificar targeting, prompts, scoring, UI, métricas, research, outreac
 - ¿La ruta de datos termina en el sistema interno de Founder/BEM o en el ámbito Tenant de Bvelt?
 
 Si el modo, destinatario, dirección o realm no están claros, detener esa operación concreta y revisar el contrato; no adivinar. Esta definición complementa AGENTS.md y los contratos técnicos existentes; no crea un roadmap paralelo.
+
+
+## 9. Runtime configuration clarification — 2026-12-25
+
+Founder global BEM observation delivery currently uses `BVELT_INGEST_URL` plus `RADAR_SERVICE_KEY` fallback. Radar source still supports the legacy optional `BVELT_INGEST_KEY` override, but Cloudflare settings read-back did not show that binding. The Bvelt receiver `POST /api/radar/observations` authenticates specifically against Bvelt's `RADAR_SERVICE_KEY` and rejects Tenant-mode payloads.
+
+This is a technical Founder→global-BEM observation path only. It does not convert Founder prospects into Tenant leads or give Founder access to Tenant CRM. Secret values were not read, and matching key equality / a live ingest receipt were not verified. See Radar `AGENTS.md §40` for the current names-only binding snapshot and the follow-up to separate the bidirectional shared service credential safely.
+

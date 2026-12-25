@@ -27,3 +27,15 @@ These are separate from:
 2. Configure `BVELT_TENANT_INGEST_URL` as a plaintext variable and `BVELT_TENANT_INGEST_KEY` as a secret on Radar.
 3. Configure the matching `RADAR_SERVICE_KEY` secret on both Workers for Bvelt-to-Radar requests. Keep the existing `FOUNDER_SERVICE_KEY` unchanged; it remains Founder-only.
 4. Deploy Bvelt and Radar only after both PRs are reviewed and merged.
+
+
+## Founder global BEM observation delivery — current configuration
+
+This is separate from the Tenant observation bridge above.
+
+- Radar sends Founder-only aggregates to `BVELT_INGEST_URL=https://bvelt.app/api/radar/observations`.
+- Radar source resolves the bearer credential as `BVELT_INGEST_KEY || RADAR_SERVICE_KEY`. `BVELT_INGEST_KEY` is a legacy optional override; current Cloudflare read-back did not show it, so the active configuration relies on Radar's `RADAR_SERVICE_KEY`.
+- Bvelt's `handleRadarObservations` accepts `Authorization: Bearer <RADAR_SERVICE_KEY>`, requires BEM D1, and rejects payloads marked `mode=tenant`. Founder observations are stored as aggregate market observations, not Tenant CRM records.
+- Current Cloudflare settings show the `RADAR_SERVICE_KEY` binding on both Workers, but secret values were not read; equality of the two values and a live ingest receipt are not certified.
+- The same `RADAR_SERVICE_KEY` is currently used bidirectionally (Bvelt→Radar Tenant service requests and Radar→Bvelt Founder aggregate ingest). Consider a dedicated Founder-ingest credential only through a reviewed dual-key migration; do not remove/rotate the existing key during routine maintenance.
+
