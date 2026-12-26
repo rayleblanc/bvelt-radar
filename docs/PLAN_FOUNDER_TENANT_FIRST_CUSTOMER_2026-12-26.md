@@ -6,7 +6,7 @@
 
 ## Runtime and repository checkpoint
 
-- Radar main HEAD: `b0065c50b91a71724add05cd122a88cb206c7ba4`; 0 open PRs.
+- Radar main HEAD: `a4964f66db8144b37ab33fc00cbc5a6741106402`; 0 open PRs.
 - Active Worker deployment: `11488df4-f75b-4483-8041-018e8537b990`; version `439e7539-5eb1-4e9b-912a-7ea4421253e1`; 100% traffic; 2026-12-23 14:19:48 UTC.
 - Current main has only documentation commits after the deployed runtime code. No code deploy is required for the Open UI documentation update.
 - Radar CI workflow intentionally runs on PR or `workflow_dispatch`, not on push to main. No workflow run is associated with current main SHA in this checkpoint. Do not claim exact-main CI PASS; latest runtime validation evidence remains the successful PR checks before merge.
@@ -49,3 +49,9 @@
 6. Only after evidence is green, enable a manually approved first Founder acquisition cohort or first Tenant customer journey. Auto-outreach stays off until separately authorized.
 
 Do not mark the Radar work complete merely because the Worker is deployed. Completion requires acceptance evidence for the specific Founder or Tenant flow.
+
+
+## Product capability caveat
+
+- Manual click-to-chat, where surfaced in UI, is a user handoff. It is not proof of Bvelt server-side WhatsApp delivery. Do not advertise automated email/WhatsApp or Founder auto-outreach while server routes and consent controls remain disabled.
+- Keep the first Founder acquisition cohort manually reviewed. Keep Tenant discovery/CRM separate. Never use a successful deploy as evidence that a live send or BEM receipt succeeded.

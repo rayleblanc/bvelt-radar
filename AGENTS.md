@@ -439,3 +439,10 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - Radar Worker `439e7539` active at 100%; current main `b0065c5` has docs-only changes after runtime deployment. No open PRs. Radar CI is PR/workflow_dispatch only; do not claim current-main CI passed without dispatch evidence.
 - Founder auto-outreach and paid Gemini remain disabled. Founder and Tenant identities, prospect pools, scoring, contact channels, permissions and BEM ingestion remain isolated. Live Founder/Tenant E2E and BEM receipts/read-back are NOT TESTED.
 - Shared `RADAR_SERVICE_KEY` fallback for Founder ingest remains a credential separation follow-up. No ad-hoc rotation; require dual-key migration and rollback.
+
+
+## 43. Radar first-customer acceptance and manual delivery — 2026-12-26
+- Current Radar main after release-plan docs: `a4964f66db8144b37ab33fc00cbc5a6741106402`; 0 open PRs. Active Worker remains `439e7539` at 100%. No runtime code changed in the documentation commit.
+- Radar CI only runs on PR or `workflow_dispatch`; no current-main CI run is present. Do not report it green without a manual dispatch result.
+- Founder automatic outreach remains false. Tenant/Founder outbound email or WhatsApp must not be described as active merely because a manual click-to-chat link exists. Manual link is user-driven, not server dispatch. Preserve Founder/Tenant separation and consent gates.
+- The detailed test order is in `docs/PLAN_FOUNDER_TENANT_FIRST_CUSTOMER_2026-12-26.md`; no live outreach, BEM production write or paid provider use was performed.
