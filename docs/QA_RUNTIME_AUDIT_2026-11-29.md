@@ -465,3 +465,14 @@ Three separate opportunity materialization paths (GET /api/opportunities auto-he
 - Cloudflare build `4829421c-2675-4c51-9ad8-42257f924746` targets exact main SHA `462d31e94b180f899d4aac84da0b04b99f74518c`. At this checkpoint it is RUNNING, but logs only show environment initialization, clone and dependency-cache restoration; `verify:release` has not yet emitted audit/lint/test/build results. Do not mark this SHA green.
 - Deployed Worker read-back still shows deployment `40865fe0-ece3-44a4-9a3e-604bc00894e2`, version `cf563f10-adc7-4469-846d-2c0a5b22831a` at 100%. This is the pre-fix version. No deployment of `f39b780` or `462d31e` is confirmed.
 - Release gate remains OPEN until build `4829421c` completes audit, TypeScript, full Radar test suite and build successfully, then Cloudflare deployment/read-back confirms the exact new version.
+
+
+## 2026-12-26 — Reconciliación de main y runtime Cloudflare (read-only)
+
+- Relectura de `AGENTS.md`: LocalFlowPro mantiene el plan maestro canónico; Radar no crea roadmap paralelo. Founder sigue siendo adquisición interna de profesionales; Tenant sigue buscando compradores para el profesional autenticado. Identidades, señales, scoring, presupuestos, consentimientos y acciones permanecen separados.
+- Radar `main` actual: `9c45141dc44132531ca07157d06e1037d437b3c3`. No hay ejecución GitHub Actions `push` asociada a ese SHA; no se declara CI de main validado. 0 PR abiertas.
+- Cloudflare architecture read-back 2026-12-26 13:53 UTC: Worker `bvelt-radar`, deployment `11488df4-f75b-4483-8041-018e8537b990`, version `439e7539-5eb1-4e9b-912a-7ea4421253e1`, 100% traffic. Binding D1/Queue/AI y schedule aparecen configurados en producción; metadata no expone Git SHA ni prueba el flujo de negocio E2E.
+- No se realizó D1 write, migración, enqueue, tenant signup, dispatch, outreach, email, Telegram, WhatsApp, billing ni cambio de secreto. Founder auto-outreach continúa desactivado según la última verificación documentada; no se ejecutó ningún envío.
+- E2E Tenant onboarding, aislamiento autenticado, descubrimiento con precisión/recall medidos, BEM receipt/read-back y calibración con outcomes permanecen NOT_TESTED/OPEN. La presencia de bindings no equivale a integración funcional.
+- No se modificó código Radar en este checkpoint; no se desplegó una versión nueva. La versión activa coincide con el último read-back previo.
+- Estado: PRs 0 / Worker ACTIVE / current-main CI NOT RUN / Tenant E2E OPEN / Founder automation DISABLED.
