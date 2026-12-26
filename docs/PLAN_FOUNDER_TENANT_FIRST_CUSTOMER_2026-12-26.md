@@ -6,7 +6,7 @@
 
 ## Runtime and repository checkpoint
 
-- Radar main HEAD: `a4964f66db8144b37ab33fc00cbc5a6741106402`; 0 open PRs.
+- Radar main documentation checkpoint parent: `a4964f66db8144b37ab33fc00cbc5a6741106402`; current HEAD after this plan update: `ac2ef1e22c8ba53e403dd036e104a19f96819a3b`; 0 open PRs.
 - Active Worker deployment: `11488df4-f75b-4483-8041-018e8537b990`; version `439e7539-5eb1-4e9b-912a-7ea4421253e1`; 100% traffic; 2026-12-23 14:19:48 UTC.
 - Current main has only documentation commits after the deployed runtime code. No code deploy is required for the Open UI documentation update.
 - Radar CI workflow intentionally runs on PR or `workflow_dispatch`, not on push to main. No workflow run is associated with current main SHA in this checkpoint. Do not claim exact-main CI PASS; latest runtime validation evidence remains the successful PR checks before merge.
@@ -55,3 +55,8 @@ Do not mark the Radar work complete merely because the Worker is deployed. Compl
 
 - Manual click-to-chat, where surfaced in UI, is a user handoff. It is not proof of Bvelt server-side WhatsApp delivery. Do not advertise automated email/WhatsApp or Founder auto-outreach while server routes and consent controls remain disabled.
 - Keep the first Founder acquisition cohort manually reviewed. Keep Tenant discovery/CRM separate. Never use a successful deploy as evidence that a live send or BEM receipt succeeded.
+
+
+### Documentation reconciliation
+- Current Radar main after this plan update: `ac2ef1e22c8ba53e403dd036e104a19f96819a3b`; this commit contains only documentation, no runtime code. Active Worker version remains `439e7539` at 100%; no deploy required.
+- No open PRs. No current-main CI run; workflow is PR/workflow_dispatch only.

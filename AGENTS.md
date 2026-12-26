@@ -446,3 +446,9 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - Radar CI only runs on PR or `workflow_dispatch`; no current-main CI run is present. Do not report it green without a manual dispatch result.
 - Founder automatic outreach remains false. Tenant/Founder outbound email or WhatsApp must not be described as active merely because a manual click-to-chat link exists. Manual link is user-driven, not server dispatch. Preserve Founder/Tenant separation and consent gates.
 - The detailed test order is in `docs/PLAN_FOUNDER_TENANT_FIRST_CUSTOMER_2026-12-26.md`; no live outreach, BEM production write or paid provider use was performed.
+
+
+## 44. Current documentation HEAD reconciliation — 2026-12-26
+- Latest Radar main HEAD after the release-plan/QA documentation commit: `ac2ef1e22c8ba53e403dd036e104a19f96819a3b`. The previous `a4964f6` SHA in §43 is the parent checkpoint, not current HEAD.
+- This commit is documentation-only; no Worker code changed and no deployment was needed. Active Worker remains `439e7539` at 100%.
+- 0 open PRs. Radar CI remains PR/workflow_dispatch only; no current-main run is available. Founder/Tenant live acceptance and BEM receipt/read-back remain open.
