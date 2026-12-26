@@ -432,3 +432,10 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - `21ar/open-ui` is approved as a **reference-only** interaction/design archive, not as a dependency or source of copied assets. Read its `AI.md`, app/interaction `DESIGN.md` and actual recording before adapting a pattern. No root LICENSE file surfaced; rights to reuse recordings/screenshots/snippets remain unconfirmed.
 - Founder and Tenant may independently adopt common usability principles (clear loading/empty/error/success, accessible cards/sheets, keyboard alternatives, reduced motion) but must keep separate identities, prospects, state, scoring, permissions, actions and data. This source does not change Radar scope or the canonical Bvelt plan.
 - Detailed references and Bvelt UI priorities are documented in LocalFlowPro master plan §0.28 and QA §8.79. No code or assets copied; implementation NOT_STARTED.
+
+
+## 42. First-customer release gates — 2026-12-26
+- Operational checklist: `docs/PLAN_FOUNDER_TENANT_FIRST_CUSTOMER_2026-12-26.md`. LocalFlowPro canonical checklist: `docs/RELEASE_GATES_FIRST_PAID_CUSTOMER_2026-12-26.md`.
+- Radar Worker `439e7539` active at 100%; current main `b0065c5` has docs-only changes after runtime deployment. No open PRs. Radar CI is PR/workflow_dispatch only; do not claim current-main CI passed without dispatch evidence.
+- Founder auto-outreach and paid Gemini remain disabled. Founder and Tenant identities, prospect pools, scoring, contact channels, permissions and BEM ingestion remain isolated. Live Founder/Tenant E2E and BEM receipts/read-back are NOT TESTED.
+- Shared `RADAR_SERVICE_KEY` fallback for Founder ingest remains a credential separation follow-up. No ad-hoc rotation; require dual-key migration and rollback.

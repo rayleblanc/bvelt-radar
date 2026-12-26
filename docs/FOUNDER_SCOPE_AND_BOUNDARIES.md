@@ -89,3 +89,13 @@ Founder global BEM observation delivery currently uses `BVELT_INGEST_URL` plus `
 
 This is a technical Founder→global-BEM observation path only. It does not convert Founder prospects into Tenant leads or give Founder access to Tenant CRM. Secret values were not read, and matching key equality / a live ingest receipt were not verified. See Radar `AGENTS.md §40` for the current names-only binding snapshot and the follow-up to separate the bidirectional shared service credential safely.
 
+
+
+## 10. Release acceptance boundary — 2026-12-26
+
+A deployed Worker is not proof of a customer-ready Founder or Tenant flow. Before enabling either mode for a real pilot, verify the exact mode, authenticated realm, ownership, result evidence, manual approval, write receipt/read-back and failure recovery in an isolated environment.
+
+- Founder acceptance: refreshed mission/ranking; actionable prospect with source evidence; manual preflight and owner approval; no automatic outreach by default; global BEM receipt/read-back only.
+- Tenant acceptance: authenticated canonical Tenant; niche-consistent candidates; no Founder prospect leakage; Tenant BEM receipt/read-back under the same `tenantUid + businessId`.
+- Shared `RADAR_SERVICE_KEY` fallback used by Founder ingest and Bvelt→Radar service calls is a documented credential-separation risk. Any dedicated Founder credential requires dual-key compatibility, tests, rollback and coordinated deployment. No ad-hoc secret rotation.
+- Current runtime/version and open acceptance gates: `docs/PLAN_FOUNDER_TENANT_FIRST_CUSTOMER_2026-12-26.md`.
