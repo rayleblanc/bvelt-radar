@@ -60,3 +60,8 @@ Do not mark the Radar work complete merely because the Worker is deployed. Compl
 ### Documentation reconciliation
 - Current Radar main after this plan update: `ac2ef1e22c8ba53e403dd036e104a19f96819a3b`; this commit contains only documentation, no runtime code. Active Worker version remains `439e7539` at 100%; no deploy required.
 - No open PRs. No current-main CI run; workflow is PR/workflow_dispatch only.
+
+
+### Final documentation checkpoint
+- Radar main HEAD after the last docs-only reconciliation: `19646c24b79eb15b607310140f9466365a759932`. No Worker code or deployment changed; active version `439e7539` remains at 100%.
+- 0 open PRs. Current-main CI remains unverified because the workflow requires PR or manual dispatch.

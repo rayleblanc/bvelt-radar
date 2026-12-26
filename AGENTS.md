@@ -452,3 +452,9 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - Latest Radar main HEAD after the release-plan/QA documentation commit: `ac2ef1e22c8ba53e403dd036e104a19f96819a3b`. The previous `a4964f6` SHA in §43 is the parent checkpoint, not current HEAD.
 - This commit is documentation-only; no Worker code changed and no deployment was needed. Active Worker remains `439e7539` at 100%.
 - 0 open PRs. Radar CI remains PR/workflow_dispatch only; no current-main run is available. Founder/Tenant live acceptance and BEM receipt/read-back remain open.
+
+
+## 45. Radar main final checkpoint — 2026-12-26
+- Current main HEAD: `19646c24b79eb15b607310140f9466365a759932`. This is documentation-only after the operational release checklist; runtime remains unchanged.
+- Active Worker version `439e7539-5eb1-4e9b-912a-7ea4421253e1` remains at 100%. 0 open PRs.
+- No exact-current-main CI run. Workflow only runs on PR or manual dispatch. Do not report Radar CI green for this SHA.
