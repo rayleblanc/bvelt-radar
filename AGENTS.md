@@ -426,3 +426,9 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - Radar current deployment read-back: deployment `11488df4-f75b-4483-8041-018e8537b990`, version `439e7539-5eb1-4e9b-912a-7ea4421253e1`, 100% traffic (2026-12-23). This proves active deployment metadata, not a live end-to-end ingest receipt.
 - Founder auto-outreach remains `false`. Gemini paid-tier confirmation remains `false`. No outreach or paid provider use was initiated.
 
+
+
+## 41. External UI reference archive — 2026-12-26
+- `21ar/open-ui` is approved as a **reference-only** interaction/design archive, not as a dependency or source of copied assets. Read its `AI.md`, app/interaction `DESIGN.md` and actual recording before adapting a pattern. No root LICENSE file surfaced; rights to reuse recordings/screenshots/snippets remain unconfirmed.
+- Founder and Tenant may independently adopt common usability principles (clear loading/empty/error/success, accessible cards/sheets, keyboard alternatives, reduced motion) but must keep separate identities, prospects, state, scoring, permissions, actions and data. This source does not change Radar scope or the canonical Bvelt plan.
+- Detailed references and Bvelt UI priorities are documented in LocalFlowPro master plan §0.28 and QA §8.79. No code or assets copied; implementation NOT_STARTED.
