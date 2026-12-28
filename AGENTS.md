@@ -458,3 +458,12 @@ La sección de cierre del plan maestro en LocalFlowPro prevalece sobre cualquier
 - Current main HEAD: `19646c24b79eb15b607310140f9466365a759932`. This is documentation-only after the operational release checklist; runtime remains unchanged.
 - Active Worker version `439e7539-5eb1-4e9b-912a-7ea4421253e1` remains at 100%. 0 open PRs.
 - No exact-current-main CI run. Workflow only runs on PR or manual dispatch. Do not report Radar CI green for this SHA.
+
+ 
+## Mandato operativo vigente — construcción continua
+- La sección 0.36 del plan maestro de LocalFlowPro gobierna las prioridades del programa. El cierre histórico de fases y los objetivos de piloto/adquisición no son gates ni límites al desarrollo técnico.
+- Sin fechas límite ni plazos. No priorizar marketing/adquisición salvo petición explícita; continuar capacidades, contratos, motores, infraestructura y preparación agentic sin esperar clientes/outcomes.
+- Mantener Founder/Tenant/Public aislados. Radar conserva discovery/evidencia original; BEM conserva memoria operacional canónica y outcomes; tenant identity/ownership procede de auth/profile verificados por Bvelt; Brain no es base paralela.
+- Separar M1–M5 por capacidad y fixtures de datos reales. No declarar Tenant learning/E2E hasta disponer de receipt/read-back y evidencia de scope correcta.
+- La cuenta tiene 10/10 bases D1 Free; Radar es el principal consumidor. Optimizar consultas y medir índices/paginación antes de proponer bases adicionales. No cambiar cascada Gemini/Groq ni model IDs.
+- El siguiente paso técnico vigente está en la sección 0.36 del plan maestro; no integrar ramas divergentes completas.
